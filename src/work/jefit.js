@@ -31,6 +31,11 @@ export const JEFIT = {
       aspect: "402 / 874",
       label: "Win-back, built from their own lifts",
     },
+    onboarding: {
+      image: "/work/jefit/onboarding-2.webp",
+      aspect: "375 / 814",
+      label: "New onboarding, Design System V5",
+    },
     email: {
       image: "/work/jefit/launch-email.webp",
       aspect: "375 / 815",
@@ -52,8 +57,7 @@ export const JEFIT = {
         { h: "Product market fit", p: "Adaptive Plan is for beginners. The heavy customizers, the ones using Elite features, needed something else." },
         { img: "/work/jefit/research-priorities.webp", alt: "FigJam prioritization: quick fixes, strategic initiatives, fill-ins, deprioritize and action items", wide: true },
         { h: "So we launched Connectors", p: "Connect ChatGPT or Claude to Jefit. It reads your workouts and builds your plan. Elite only, to win back the power users. Live at jefit.com/connect." },
-        { h: "Our UI, not ChatGPT's guess", p: "As a designer I wanted to push it further for our brand. ChatGPT was already our best search visibility, but whenever it talked about Jefit it drew its own thing." },
-        { p: "MCP isn't just JSON. Our MCP server returns structured data for the model to reason with, plus an HTML template that ChatGPT renders in a sandboxed iframe. So the Progress Index card is our real component." },
+        { h: "Our UI inside ChatGPT", p: "ChatGPT was our best search visibility, but it drew its own UI for Jefit. So our MCP server returns data plus an HTML template, and ChatGPT shows our real Progress Index card." },
         {
           carousel: [
             { img: "/work/jefit/chat-balance.webp", alt: "ChatGPT answer with the balance card and what to focus on next" },
@@ -92,7 +96,16 @@ export const JEFIT = {
             { img: "/work/jefit/comeback-email.webp", alt: "Email: ready to start again?" },
           ],
         },
-        { h: "Onboarding that won", p: "Same screens, same order. New art, real Jefit lifters and Design System V5." },
+      ],
+    },
+
+    {
+      id: "onboarding",
+      eyebrow: "Onboarding",
+      title: "Onboarding that won",
+      film: "onboarding",
+      blocks: [
+        { p: "Same screens, same order. The hypothesis was older assets, since our target audience is in their 30s to 40s. Real Jefit lifters and Design System V5." },
         { stat: "Won", p: "its split test against the old onboarding. Now the new baseline." },
         {
           compare: true,
@@ -105,7 +118,7 @@ export const JEFIT = {
           compare: true,
           pair: [
             { img: "/work/jefit/ob-cutin-before.webp", alt: "Before. Cut-in", cap: "Before" },
-            { img: "/work/jefit/ob-cutin-after.webp", alt: "After. Cut-in", cap: "After" },
+            { img: "/work/jefit/onboarding-4.webp", alt: "After. Setting up your training mix", cap: "After" },
           ],
         },
         {
@@ -113,13 +126,6 @@ export const JEFIT = {
           pair: [
             { img: "/work/jefit/ob-zones-before.webp", alt: "Before. Target zones", cap: "Before" },
             { img: "/work/jefit/ob-zones-after.webp", alt: "After. Target zones", cap: "After" },
-          ],
-        },
-        {
-          carousel: [
-            { img: "/work/jefit/onboarding-1.webp", alt: "Onboarding: building muscle leads to better health" },
-            { img: "/work/jefit/onboarding-3.webp", alt: "Onboarding: Jefit was made for people just like you" },
-            { img: "/work/jefit/onboarding-4.webp", alt: "Onboarding: setting up your training mix" },
           ],
         },
       ],
