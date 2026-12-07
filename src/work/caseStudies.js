@@ -13,6 +13,7 @@
 
 import { B2C } from "./b2c";
 import { CASEY } from "./casey";
+import { JEFIT } from "./jefit";
 import { MATCHPOINT } from "./matchpoint";
 import { MUESLI } from "./muesli";
 import { OUTDONE } from "./outdone";
@@ -134,6 +135,7 @@ export const CASE_STUDIES = {
   [AI_SEARCH.slug]: AI_SEARCH,
   [B2C.slug]: B2C,
   [CASEY.slug]: CASEY,
+  [JEFIT.slug]: JEFIT,
   [MATCHPOINT.slug]: MATCHPOINT,
   [MUESLI.slug]: MUESLI,
   [OUTDONE.slug]: OUTDONE,

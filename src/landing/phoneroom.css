@@ -1,0 +1,1004 @@
+/* ==========================================================================
+   Phone — a corner of the room you can turn.
+
+   Built in plain CSS 3D. The corner is the origin: the work wall runs off to
+   the left of it, the life wall comes forward on the right, and the floor
+   lies between them. The whole room turns about that corner on --turn, which
+   the drag writes; --t is the same angle as 0–1, for the light.
+
+   One prefix: pr-.
+   ========================================================================== */
+
+.pr {
+  --W: 300px;            /* each wall, wide */
+  --H: 360px;            /* each wall, tall */
+  --wall: var(--cream-50);
+  --floor: #9a4a32;      /* red oxide */
+  --teak: var(--wood-deep);
+  --zari: #b8913a;
+
+  position: relative;
+  min-height: 100dvh;
+  padding: 0 0 calc(48px + env(safe-area-inset-bottom));
+  background: var(--cream-100);
+  color: var(--ink-900);
+  overflow-x: clip;
+}
+
+/* ── Her kolam, her name ─────────────────────────────────────────────── */
+
+.pr-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 0;
+  text-align: center;
+}
+
+.pr-kolam {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  margin-bottom: 16px;
+}
+
+.pr-turn {
+  position: absolute;
+  inset: 8px;
+  /* Still: the question pills already move along the bottom. */
+}
+
+.pr-turn .km {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  transition: none;
+}
+
+.pr-name {
+  margin: 0;
+  font-family: var(--font-name);
+  font-size: 60px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink-900);
+}
+
+.pr-role {
+  margin: 8px 0 0;
+  font-family: var(--font-name);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 28px;
+  color: var(--ink-600);
+}
+
+/* ── The stage and the room ──────────────────────────────────────────── */
+
+.pr-stage {
+  position: relative;
+  height: max(600px, 78svh);
+  margin-top: 8px;
+  perspective: 820px; /* PERSPECTIVE in Scene.jsx */
+  /* Eye above the middle, so you look a little down onto the floor. */
+  perspective-origin: 50% 14%;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+}
+
+.pr-stage:active { cursor: grabbing; }
+
+.pr-room {
+  --turn: 45deg;
+  --t: 0.5;
+  /* Turn about the middle of the room, so both walls stay in view. */
+  --z: -70px;
+  --px: 0px;
+  --py: 0px;
+  --cx: calc(var(--W) / -2);
+  --cz: calc(var(--W) / -2);
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform:
+    translateZ(var(--z))
+    translate3d(var(--px), var(--py), 0)
+    rotateY(var(--turn))
+    translate3d(var(--cx), 0, var(--cz));
+}
+
+
+.pr-wall,
+.pr-floor {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+.pr-wall {
+  top: calc(var(--H) / -2);
+  width: var(--W);
+  height: var(--H);
+  background: var(--wall);
+}
+
+/* Runs off to the left of the corner, facing you. */
+.pr-wall.is-work {
+  left: 0;
+}
+
+/* Hinged on the corner, coming forward on the left. */
+.pr-wall.is-life {
+  left: calc(var(--W) * -1);
+  transform-origin: 100% 50%;
+  transform: rotateY(90deg);
+}
+
+/* A skirting board, so the walls stand on the floor. */
+.pr-wall::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background: var(--teak);
+}
+
+.pr-floor {
+  left: 0;
+  top: calc(var(--H) / 2);
+  width: var(--W);
+  height: var(--W);
+  transform-origin: 50% 0;
+  transform: rotateX(90deg);
+  background: var(--floor);
+}
+
+/* The kolam at the threshold, in rice flour. */
+.pr-floor-kolam {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  width: 46%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.pr-floor-kolam .km {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+.pr-floor-kolam .km-line {
+  stroke: var(--jasmine);
+  stroke-width: 0.07;
+  opacity: 0.9;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+.pr-floor-kolam .km-dot {
+  fill: var(--jasmine);
+  opacity: 0.9;
+  animation: none;
+}
+
+/* The light. Whichever wall is turned away from you is the one in shade. */
+.pr-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ink-900);
+}
+
+.is-work > .pr-shade { opacity: calc(var(--t) * 0.16); }
+.is-life > .pr-shade { opacity: calc((1 - var(--t)) * 0.16); }
+
+/* ── Things on the walls ─────────────────────────────────────────────── */
+
+.pr-wall button {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pr-cap {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--ink-600);
+  text-align: left;
+}
+
+/* Two pieces of work in teak frames. */
+.pr-frame { width: 196px; }
+.pr-frame.is-0 { left: 26px; top: 44px; }
+.pr-frame.is-1 { left: 60px; top: 196px; width: 150px; }
+
+.pr-frame-art {
+  display: block;
+  padding: 6px;
+  background: var(--teak);
+  box-shadow: 0 8px 14px -8px rgba(34, 27, 22, 0.5);
+}
+
+.pr-frame-art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--jasmine);
+}
+
+.pr-frame.is-1 .pr-frame-art img { aspect-ratio: 4 / 3; }
+
+.pr-medal {
+  left: 238px;
+  top: 52px;
+  width: 44px;
+  filter: drop-shadow(2px 5px 5px rgba(34, 27, 22, 0.22));
+}
+
+/* The photographs, pegged along a string. */
+.pr-string {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 28px;
+  height: 80px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.pr-cord {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 14px;
+  border-bottom: 1.5px solid var(--wood-400);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+
+.pr-wall .pr-photo {
+  position: relative;
+  width: 40px;
+  margin-top: 12px;
+  padding: 3px 3px 10px;
+  background: var(--jasmine);
+  rotate: var(--tilt);
+  transform-origin: 50% 0;
+  box-shadow: 0 4px 8px -4px rgba(34, 27, 22, 0.45);
+}
+
+.pr-photo:nth-of-type(even) { margin-top: 18px; }
+
+.pr-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.pr-pin {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 5px;
+  height: 11px;
+  margin-left: -2.5px;
+  border-radius: 1px;
+  background: var(--wood-lit);
+}
+
+/* Her, at the desk, in the foreground across the bottom of the screen, so
+   you are standing just behind her looking into the room. */
+.pr-her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 2;
+  width: min(108vw, 470px);
+  translate: -50% 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pr-her video,
+.pr-her img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A small window onto the garden, near the front of the left wall. */
+.pr-window {
+  position: absolute;
+  left: 22px;
+  top: 118px;
+  width: 112px;
+  height: 132px;
+  padding: 6px;
+  background: var(--wood-mid);
+  box-shadow: 0 8px 14px -8px rgba(34, 27, 22, 0.5);
+}
+
+.pr-glass {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--leaf-300);
+}
+
+.pr-glass img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pr-glass img.is-near {
+  transform-origin: 0 100%;
+  animation: prSway 7s ease-in-out infinite alternate;
+}
+
+@keyframes prSway {
+  to { rotate: 2deg; }
+}
+
+.pr-mullion {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  bottom: 6px;
+  width: 5px;
+  margin-left: -2.5px;
+  background: var(--wood-mid);
+}
+
+.pr-sill {
+  position: absolute;
+  left: 14px;
+  top: 250px;
+  width: 128px;
+  height: 7px;
+  background: var(--wood-deep);
+}
+
+/* The music box on the sill: teak, with a brass grille. */
+.pr-music {
+  position: absolute;
+  left: 92px;
+  top: 226px;
+  width: 38px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--wood-lit);
+  box-shadow: 0 3px 5px -2px rgba(34, 27, 22, 0.45);
+}
+
+.pr-music i {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--brass) 0 1px, var(--wood-deep) 1px 2.4px);
+}
+
+/* A teak box of letters. */
+.pr-post {
+  right: 16px;
+  top: 150px;
+  width: 78px;
+  height: 92px;
+}
+
+.pr-box {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34px;
+  height: 40px;
+  background: var(--teak);
+  box-shadow: 0 6px 10px -6px rgba(34, 27, 22, 0.5);
+}
+
+.pr-env {
+  position: absolute;
+  top: 14px;
+  width: 46px;
+  height: 34px;
+  background: var(--jasmine);
+  box-shadow: 0 1px 2px rgba(34, 27, 22, 0.2);
+}
+
+.pr-env.is-a { left: 6px; rotate: -8deg; }
+.pr-env.is-b { left: 20px; top: 8px; rotate: 4deg; }
+.pr-env.is-c { left: 30px; top: 18px; rotate: 12deg; background: var(--lotus-100); }
+
+.pr-post .pr-cap {
+  position: absolute;
+  top: 78px;
+  left: 0;
+  margin: 0;
+}
+
+/* Reaching for things: a lift, only where there is a pointer to hover. */
+@media (hover: hover) and (pointer: fine) {
+  .pr-frame,
+  .pr-medal,
+  .pr-post { transition: translate var(--m-in) var(--in); }
+  .pr-frame:hover,
+  .pr-medal:hover,
+  .pr-post:hover { translate: 0 -2px; }
+}
+
+.pr-wall button:active { scale: 0.985; }
+
+.pr-wall button:focus-visible {
+  outline: 2px solid var(--lotus-600);
+  outline-offset: 4px;
+}
+
+/* ── Under the room ──────────────────────────────────────────────────── */
+
+
+.pr-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.pr-hire {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 4px;
+  background: var(--ink-900);
+  color: var(--jasmine);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pr-hire:active { scale: 0.985; }
+
+.pr-utils {
+  display: flex;
+  gap: 24px;
+}
+
+.pr-utils a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--ink-600);
+  text-decoration: underline;
+  text-decoration-color: var(--cream-200);
+  text-underline-offset: 4px;
+}
+
+/* ── Opened: the thing at the size of the screen ─────────────────────── */
+
+.pr-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cream-50);
+}
+
+.pr-focus-x {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.pr-focus-x svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.pr-focus-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  width: 100%;
+  min-height: 100%;
+  padding: 72px 32px 48px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pr-polaroid {
+  display: block;
+  width: min(100%, 320px);
+  padding: 12px 12px 40px;
+  background: var(--jasmine);
+  rotate: -1.5deg;
+  box-shadow: 0 18px 30px -18px rgba(34, 27, 22, 0.5);
+}
+
+.pr-polaroid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.pr-focus-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 30ch;
+}
+
+.pr-focus-year {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--ink-600);
+}
+
+.pr-focus-title,
+.pr-focus-h {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 36px;
+  color: var(--ink-900);
+  text-wrap: balance;
+}
+
+.pr-focus-p {
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ink-600);
+  text-wrap: pretty;
+}
+
+.pr-letters {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 72px 24px 64px;
+}
+
+.pr-letter {
+  margin: 0;
+}
+
+.pr-toolkit {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 72px 24px 64px;
+}
+
+.pr-tools-label {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-600);
+}
+
+.pr-tools ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-tools li {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--jasmine, #fbf6ec);
+  box-shadow: inset 0 0 0 1px rgba(34, 27, 22, 0.1);
+  font-size: 15px;
+  color: var(--ink-900);
+}
+
+.pr-toolkit-p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--ink-900);
+  text-wrap: pretty;
+}
+
+.pr-letter blockquote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--ink-900);
+  text-wrap: pretty;
+}
+
+.pr-letter figcaption {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-600);
+}
+
+.pr-letter figcaption span {
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+/* ── Arrival ─────────────────────────────────────────────────────────── */
+
+.pr.is-arriving .pr-kolam { animation: prFade 700ms var(--in) both; }
+.pr.is-arriving .pr-name { animation: prRise 700ms var(--in) 120ms both; }
+.pr.is-arriving .pr-role { animation: prRise 600ms var(--in) 240ms both; }
+.pr.is-arriving .pr-stage { animation: prFade 900ms var(--in) 360ms both; }
+
+@keyframes prFade { from { opacity: 0; } }
+@keyframes prRise { from { opacity: 0; translate: 0 12px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-turn,
+  .pr-glass img.is-near { animation: none; }
+  .pr.is-arriving * { animation: none !important; }
+}
+
+/* ── The photographs, on a string of lights ──────────────────────────── */
+
+.pr-lights {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100%;
+  padding: 72px 24px 32px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pr-lights-h { align-self: flex-start; }
+
+/* The wire sags across the screen; each bulb sits on the curve. */
+.pr-wire {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: calc(100% + 48px);
+  height: 40px;
+  margin: 20px -24px 0;
+  padding: 0 20px;
+}
+
+.pr-wire::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22px;
+  border-bottom: 1.5px solid var(--wood-400);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+
+.pr-wire i {
+  position: relative;
+  width: 8px;
+  height: 11px;
+  margin-top: calc(4px + var(--y));
+  border-radius: 50% 50% 45% 45%;
+  background: var(--cream-200);
+  transition: background 400ms var(--in), box-shadow 400ms var(--in);
+}
+
+.pr-wire i.is-lit {
+  background: #f6d27a;
+  box-shadow: 0 0 8px 2px rgba(246, 210, 122, 0.5);
+}
+
+.pr-wire i.is-now {
+  box-shadow: 0 0 14px 5px rgba(246, 210, 122, 0.7);
+  animation: prTwinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes prTwinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.pr-light {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: min(100%, 340px);
+  margin: 8px 0 0;
+  padding-top: 18px;
+  text-align: center;
+}
+
+.pr-peg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 9px;
+  height: 26px;
+  margin-left: -4.5px;
+  border-radius: 2px;
+  background: var(--wood-lit);
+  z-index: 1;
+}
+
+/* It swings on from its peg: in from the side it came from, settling to its
+   own small tilt. The words follow a beat later. */
+.pr-light .pr-polaroid {
+  width: 100%;
+  rotate: var(--tilt);
+  transform-origin: 50% 0;
+  animation: prSwingIn 620ms var(--in) both;
+}
+
+.pr-light.from-right .pr-polaroid { --from-x: 56%; --from-r: 9deg; }
+.pr-light.from-left .pr-polaroid { --from-x: -56%; --from-r: -9deg; }
+
+@keyframes prSwingIn {
+  from {
+    opacity: 0;
+    translate: var(--from-x, 0) -12px;
+    rotate: var(--from-r, 0deg);
+    scale: 0.96;
+  }
+}
+
+.pr-light .pr-focus-copy {
+  animation: prCopyIn 480ms var(--in) 180ms both;
+}
+
+@keyframes prCopyIn {
+  from { opacity: 0; translate: 0 10px; }
+}
+
+.pr-lights-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: auto;
+  padding-top: 32px;
+}
+
+.pr-lights-count {
+  min-width: 64px;
+  font-size: 14px;
+  color: var(--ink-600);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-lights-nav button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--jasmine);
+  box-shadow: 0 4px 14px -6px rgba(34, 27, 22, 0.35);
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: opacity var(--m-in) var(--in), scale var(--m-press) var(--in);
+}
+
+.pr-lights-nav button:active { scale: 0.95; }
+.pr-lights-nav button:disabled { opacity: 0.35; cursor: default; }
+
+.pr-lights-nav svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-light .pr-polaroid,
+  .pr-light .pr-focus-copy,
+  .pr-wire i.is-now { animation: none; }
+}
+
+/* ── Projects, from the floor plan ───────────────────────────────────── */
+
+.pr-projects {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 72px 24px 64px;
+}
+
+.pr-proj-feature {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.pr-proj {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pr-proj img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  margin-bottom: 8px;
+  border-radius: 4px;
+}
+
+.pr-proj-name {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.pr-proj-blurb {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-600);
+}
+
+.pr-proj-more {
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-proj-more button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-900);
+  font: 500 18px/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pr-proj-more button span { color: var(--ink-400); }
+
+@media (prefers-reduced-motion: reduce) {
+}
+
+/* ── Close button: same quiet X as the other sheets ───────────────────── */
+.pr-focus-x { isolation: isolate; outline: none; transition: color 160ms ease, transform 120ms ease; }
+.pr-focus-x::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--cream-200);
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 160ms ease, scale 160ms ease;
+}
+.pr-focus-x:hover::before,
+.pr-focus-x:focus-visible::before { opacity: 0.75; scale: 1; }
+.pr-focus-x:hover { color: var(--wood-deep); }
+.pr-focus-x:active { transform: translateY(1px) scale(0.985); }
+.rm .pr-focus-x:focus-visible { outline: none; }
+
+/* ── Bottom sheet (toolkit, letters) ──────────────────────────────────── */
+.pr-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  border: 0;
+  padding: 0;
+  cursor: default;
+  background: rgba(40, 28, 20, 0.28);
+}
+.pr-focus.is-sheet {
+  inset: auto 0 0 0;
+  max-height: 86dvh;
+  margin: 0 auto;
+  max-width: 640px;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgba(40, 28, 20, 0.14);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pr-focus.is-sheet::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background: var(--cream-200, #e6dccf);
+}
+.pr-focus.is-sheet .pr-focus-x {
+  position: sticky;
+  top: 4px;
+  float: right;
+  margin: 0 6px 0 0;
+}
+.pr-focus.is-sheet .pr-toolkit,
+.pr-focus.is-sheet .pr-letters { padding-top: 20px; padding-bottom: 40px; }

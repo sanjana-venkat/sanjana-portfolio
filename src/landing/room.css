@@ -38,11 +38,11 @@
   white-space: nowrap;
 }
 
-/* The app shell sets Plus Jakarta on every heading and button, which left
-   the room in three typefaces. Inside the room they take the room's type;
-   anything that names its own face (all single-class rules below) still
-   wins, because this is declared first at the same specificity. */
-.rm :where(button, h1, h2, h3, h4, h5, h6) { font-family: inherit; }
+/* Buttons in the room take the room's type. Zero specificity, so any rule
+   that names its own face wins — including the ones in landing.css, which
+   load before this file and used to lose the tie. Headings are left to
+   index.css, which gives them the display face. */
+:where(.rm) :where(button) { font-family: inherit; }
 
 /* Browser default focus rings leak blue into a warm room. */
 .rm :focus { outline: none; }
@@ -210,27 +210,28 @@
   top: 4.4%;
   translate: -50% 0;
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 500;
+  font-family: var(--font-name);
+  font-weight: 480;
   font-size: 5.4cqw;
   line-height: 1;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.022em;
   color: var(--wood-deep);
   white-space: nowrap;
+  font-variation-settings: "opsz" 72;
 }
 
 .rm-tagline {
   position: absolute;
   left: 44%;
-  top: 16.4%;
+  top: 15.6%;
   translate: -50% 0;
   margin: 0;
-  font-size: 0.86cqw;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-400);
+  font-size: 1.28cqw;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-600);
   white-space: nowrap;
+  font-family: var(--font-name);
 }
 
 /* The kolam keeps its own geometry, colours and drawing animation. This only
@@ -288,11 +289,22 @@
   transition: transform 300ms var(--in), filter 300ms var(--in);
 }
 
-.rm-polaroid:hover,
-.rm-polaroid:focus-visible {
-  transform: translateY(-0.25cqw);
-  filter: drop-shadow(0 0.62cqw 1.5cqw rgba(34, 27, 22, 0.18));
+.rm-polaroid {
+  transition:
+    transform var(--m-out) var(--ease),
+    filter var(--m-out) var(--ease);
 }
+
+@media (hover: hover) and (pointer: fine) {
+  .rm-polaroid:hover {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0.5cqw 1.2cqw rgba(34, 27, 22, 0.16));
+    transition-duration: var(--m-in);
+  }
+}
+
+.rm-polaroid:focus-visible { transform: translateY(-2px); }
+.rm-polaroid:active { transform: translateY(1px) scale(0.985); transition-duration: var(--m-press); }
 
 /* The framed work hangs from a hook, so it swings from the hook rather than
    lifting — a damped pendulum that settles after about a second. */
@@ -303,18 +315,8 @@
 .rm-monitor:focus-visible,
 .rm-frame:hover,
 .rm-frame:focus-visible {
-  animation: rmDangle 1200ms var(--out) both;
+  transform: translateY(-2px);
   filter: drop-shadow(0 0.5cqw 1.2cqw rgba(34, 27, 22, 0.2));
-}
-
-@keyframes rmDangle {
-  0% { rotate: 0deg; }
-  16% { rotate: 1.6deg; }
-  38% { rotate: -1.05deg; }
-  58% { rotate: 0.6deg; }
-  76% { rotate: -0.3deg; }
-  90% { rotate: 0.12deg; }
-  100% { rotate: 0deg; }
 }
 
 .rm-monitor {
@@ -386,6 +388,20 @@
 .rm-frame:hover .rm-art-cap,
 .rm-frame:focus-visible .rm-art-cap {
   opacity: 1;
+}
+
+/* A linked picture zooms 1.03 inside its frame; the frame never grows. */
+.rm-monitor-bezel,
+.rm-frame-body { overflow: hidden; }
+
+.rm-monitor-bezel img,
+.rm-frame-body img {
+  transition: scale var(--m-image) var(--in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rm-monitor:hover img,
+  .rm-frame:hover img { scale: 1.03; }
 }
 
 .rm-art-who {
@@ -493,12 +509,13 @@
 .rm-polaroid-cap {
   display: block;
   padding: 0.28cqw 0 0.4cqw;
-  font-size: 0.62cqw;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-400);
+  font-size: 0.74cqw;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-600);
   text-align: center;
+  font-family: var(--font-serif);
+  line-height: 1;
 }
 
 .rm-tack {
@@ -549,9 +566,14 @@
   box-shadow: 0 0 0 0.06cqw var(--cream-50);
 }
 
+.rm-envelope {
+  transition: translate var(--m-out) var(--ease);
+}
+
 .rm-envelope:hover,
 .rm-envelope:focus-visible {
   translate: 0 -0.6cqw;
+  transition-duration: var(--m-in);
 }
 
 /* The box. Its mouth is the lit rim; the letters stand in behind it. */
@@ -613,17 +635,16 @@
   translate: -50% 0;
   text-align: center;
   font-family: var(--font-body);
-  font-size: 0.72cqw;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-400);
+  font-size: 0.8cqw;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-600);
   transition: color 240ms var(--in);
 }
 
 .rm-mail-cap.is-named {
-  color: var(--lotus-600);
-  letter-spacing: 0.1em;
+  color: var(--ink-900);
+  letter-spacing: 0;
 }
 
 .rm-mail-who,
@@ -635,7 +656,7 @@
   margin-top: 2px;
   font-size: 0.62cqw;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   text-transform: none;
   color: var(--ink-400);
 }
@@ -679,27 +700,92 @@
 }
 
 .rm-utils a {
-  font-size: 0.76cqw;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-400);
+  font-size: 0.84cqw;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-600);
   text-decoration: none;
   transition: color 300ms var(--in);
 }
 
-.rm-utils a:hover { color: var(--lotus-600); }
+
 
 /* ── The one-time settle ──────────────────────────────────────────────── */
 
-.rm-canvas.is-arriving .rm-settle {
-  animation: rmSettle 600ms var(--in) both;
-  animation-delay: calc(var(--step) * 140ms);
+/* ── The entrance ─────────────────────────────────────────────────────────
+   Once per visit, about 1.1 s, then the room stands (taste skill, motion):
+   her name rises out of a word mask, the role and the line under it fade up
+   12px a beat later, and every object settles from 98% as one block. The
+   objects are never hidden and never fade; only the words do. Scene.jsx
+   takes the class off when it is done. */
+
+.rm-name > [aria-hidden] {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.24em;
+  margin-bottom: -0.24em;
 }
 
-@keyframes rmSettle {
-  from { opacity: 0; transform: translateY(6px); }
+.rm-name-word { display: inline-block; }
+
+.rm-canvas.is-arriving .rm-name-word {
+  animation: rmMaskRise 700ms var(--in) both 80ms;
+}
+
+.rm-canvas.is-arriving .rm-tagline,
+.rm-canvas.is-arriving .rm-creed {
+  animation: rmFadeUp 520ms var(--in) both;
+  animation-delay: calc(420ms + var(--step) * 60ms);
+}
+
+.rm-canvas.is-arriving .rm-settle:not(.rm-name, .rm-tagline, .rm-creed) {
+  animation: rmSettleIn 900ms var(--in) both;
+  animation-delay: calc(var(--step) * 25ms);
+}
+
+@keyframes rmMaskRise {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes rmFadeUp {
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rmSettleIn {
+  from { transform: scale(0.98); }
+  to { transform: scale(1); }
+}
+
+/* ── Ways out ─────────────────────────────────────────────────────────────
+   One link look for the whole site: a faint 1px hairline at rest, and an ink
+   line that draws left to right on hover. */
+.rm-utils a,
+.rm-hire,
+.rc-utils a,
+.rc-hire {
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(color-mix(in srgb, currentColor 22%, transparent), color-mix(in srgb, currentColor 22%, transparent));
+  background-repeat: no-repeat;
+  background-position: 0 100%, 0 100%;
+  background-size: 0% 1px, 100% 1px;
+  padding-bottom: 2px;
+  transition:
+    color var(--m-out) var(--ease),
+    background-size var(--m-out) var(--ease);
+}
+
+.rm-utils a:hover,
+.rm-utils a:focus-visible,
+.rm-hire:hover,
+.rm-hire:focus-visible,
+.rc-utils a:active,
+.rc-hire:active {
+  color: var(--ink-900);
+  background-size: 100% 1px, 100% 1px;
+  transition-duration: var(--m-in);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -774,9 +860,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background:
-    repeating-linear-gradient(180deg, rgba(94, 50, 32, 0.025) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, #fdfaf4 0%, var(--jasmine) 74%, #f5eee1 100%);
+  background: var(--jasmine);
   box-shadow: inset 0 14px 26px -16px rgba(34, 27, 22, 0.4);
 }
 
@@ -795,96 +879,14 @@
   transition-delay: 420ms;
 }
 
-/* ── The conversation ─────────────────────────────────────────────────── */
-
-.rm-talk {
-  width: min(660px, calc(100vw - 48px));
-  max-height: 72dvh;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-  margin-bottom: 46px;
+@keyframes rmUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
-/* The ask is the heading; the pills are how you answer it. */
-.rm-talk-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
-  line-height: 1.1;
-  color: var(--wood-deep);
-}
-
-.rm-talk-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: var(--s2);
-  padding-top: var(--s4);
-  border-top: 1px solid var(--cream-200);
-}
-
-/* Transparent at rest, filled on hover. Active reads as hover. */
-.rm-talk-pill {
-  border: 1px solid var(--cream-200);
-  border-radius: 999px;
-  background: transparent;
-  padding: 7px 16px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-600);
-  cursor: pointer;
-  transition: color 300ms var(--in), border-color 300ms var(--in);
-}
-
-.rm-talk-pill:hover,
-.rm-talk-pill.is-on {
-  color: var(--lotus-600);
-  border-color: var(--lotus-600);
-}
-
-/* A fixed well for the answer. Titles and pills are anchored, so a short
-   answer, a long one and the thinking dots all leave them exactly where
-   they were. */
-.rm-talk-thread {
-  flex: none;
-  height: 42dvh;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.rm-talk-pills { flex: none; }
-
-.rm-talk-thread::-webkit-scrollbar { display: none; }
-
-/* Mono is correct here and only here — it is the machine voice. */
-.rm-talk-reply {
-  margin: 0;
-  white-space: pre-line;
-  font-family: var(--font-label);
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--ink-900);
-}
-
-.rm-talk-typing { display: flex; gap: 5px; }
-
-.rm-talk-typing i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--lotus-600);
-  animation: rmDot 1.1s ease-in-out infinite;
-}
-
-.rm-talk-typing i:nth-child(2) { animation-delay: 0.16s; }
-.rm-talk-typing i:nth-child(3) { animation-delay: 0.32s; }
 
 @keyframes rmDot {
-  0%, 60%, 100% { opacity: 0.25; }
-  30% { opacity: 1; }
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -931,7 +933,7 @@
   width: 42px;
   height: 42px;
   padding: 0;
-  border: 1px solid var(--cream-200);
+  border: 0;
   border-radius: 50%;
   background: var(--cream-50);
   color: var(--ink-500, #6b625c);
@@ -942,8 +944,8 @@
 }
 
 .rm-sheet-x:hover {
-  color: var(--lotus-600);
-  border-color: var(--lotus-600);
+  color: var(--wood-deep);
+  border-color: transparent;
 }
 
 .rm-sheet-x svg {
@@ -1050,15 +1052,14 @@
   background: none;
   padding: var(--s2) 0 0;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink-400);
   cursor: pointer;
 }
 
-.rm-sheet-close:hover { color: var(--lotus-600); }
+.rm-sheet-close:hover { color: var(--ink-900); }
 
 @keyframes rmFade {
   from { opacity: 0; }
@@ -1068,6 +1069,27 @@
 @keyframes rmRise {
   from { opacity: 0; transform: translateY(18px) scale(0.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.rm-layer.is-leaving { pointer-events: none; }
+
+.rm-layer.is-leaving .rm-scrim {
+  animation: rmFadeOut 240ms var(--out) both;
+}
+
+.rm-layer.is-leaving .rm-sheet,
+.rm-layer.is-leaving .rm-sheet-x {
+  animation: rmSink 220ms var(--out) both;
+}
+
+@keyframes rmFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes rmSink {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(10px) scale(0.99); }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1080,7 +1102,19 @@
   .rm-garden-near { animation: none; }
   .rm-shade { transition-duration: 200ms; }
   .rm-shade.is-down .rm-cloth-content { transition-delay: 80ms; }
-  .rm-canvas.is-arriving .rm-settle { animation: none; }
+  .rm-canvas.is-arriving .rm-settle,
+  .rm-canvas.is-arriving .rm-name-word { animation: none; }
+  .rm-polaroid:hover,
+  .rm-polaroid:focus-visible,
+  .rm-monitor:hover,
+  .rm-frame:hover,
+  .rm-award:hover .rm-award-swing { transform: none; }
+  .rm-envelope:hover,
+  .rm-envelope:focus-visible { translate: 0 0; }
+  .rm-monitor:hover img,
+  .rm-frame:hover img { scale: 1; }
+  .rm-layer.is-leaving .rm-sheet,
+  .rm-layer.is-leaving .rm-scrim { animation: none; }
   .rm-monitor:hover,
   .rm-frame:hover { animation: none; }
 }
@@ -1148,7 +1182,7 @@
 
 .rm-award:hover .rm-award-swing,
 .rm-award:focus-visible .rm-award-swing {
-  animation: rmDangle 1200ms var(--out) both;
+  transform: translateY(-2px);
   filter: drop-shadow(0 0.5cqw 1.2cqw rgba(34, 27, 22, 0.2));
 }
 
@@ -1177,10 +1211,9 @@
 
 .rm-award-who {
   display: grid;
-  font-size: 0.72cqw;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 0.8cqw;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 /* The two labels share a cell and cross-fade, so the line never jumps. */
@@ -1193,16 +1226,16 @@
 
 .rm-award-who .is-named {
   opacity: 0;
-  letter-spacing: 0.1em;
-  color: var(--lotus-600);
+  letter-spacing: 0;
+  color: var(--ink-900);
 }
 
 .rm-award-role {
   display: block;
   margin-top: 2px;
-  font-size: 0.62cqw;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-size: 0.66cqw;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-400);
   opacity: 0;
   transition: opacity 240ms var(--in);
@@ -1305,15 +1338,14 @@
 
 .aw-region {
   font-family: var(--font-label);
-  font-size: var(--t-label);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-400);
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--ink-600);
 }
 
 .aw-hook {
   margin: 14px 0 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: 1.15rem;
   line-height: 1.3;
   color: var(--lotus-800);
@@ -1347,7 +1379,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 15px;
-  border: 1px solid var(--cream-200);
+  border: 0;
   border-radius: 999px;
   background: var(--jasmine);
   font-size: var(--t-small);
@@ -1528,7 +1560,7 @@
   width: 40px;
   height: 40px;
   flex: none;
-  border: 1px solid var(--cream-200);
+  border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--ink-600);
@@ -1547,9 +1579,8 @@
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0;
   line-height: 1.1;
-  text-transform: uppercase;
   white-space: nowrap;
   color: var(--ink-400);
 }
@@ -1567,9 +1598,9 @@
   gap: var(--s3);
   max-width: 100%;
   min-width: 0;
-  padding: 2px 2px 7px;
+  padding: 2px 2px;
   border: 0;
-  border-bottom: 1px solid var(--cream-200);
+  border-bottom: 0;
   border-radius: 0;
   background: transparent;
   color: var(--ink-900);
@@ -1580,8 +1611,7 @@
 
 .work-picker:hover,
 .work-picker.on {
-  border-bottom-color: var(--lotus-600);
-  color: var(--lotus-600);
+  color: var(--ink-900);
 }
 
 .work-picker-text {
@@ -1595,8 +1625,7 @@
   font-family: var(--font-body);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-400);
 }
 
@@ -1644,7 +1673,7 @@
   flex-direction: column;
   gap: var(--s4);
   padding: var(--s4) var(--s4) var(--s5);
-  border: 1px solid var(--cream-200);
+  border: 0;
   border-radius: 22px;
   background: var(--cream-50);
   box-shadow: 0 26px 60px -22px rgba(33, 30, 26, 0.36);
@@ -1681,8 +1710,7 @@
   font-family: var(--font-body);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-400);
 }
 
@@ -1709,7 +1737,7 @@
 }
 
 .work-next:hover .work-next-name {
-  color: var(--lotus-600);
+  color: var(--ink-900);
 }
 
 .work-group ul {
@@ -1719,15 +1747,15 @@
 }
 
 .work-group-name {
-  margin: 0 0 var(--s3);
-  padding-bottom: var(--s2);
-  border-bottom: 1px solid var(--cream-200);
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--lotus-600);
+  margin: 0 0 8px;
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-900);
+  line-height: 28px;
 }
 
 .work-item {
@@ -1745,15 +1773,15 @@
 .work-item-label {
   display: block;
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
-  line-height: 1.3;
-  color: var(--ink-900);
+  line-height: 24px;
+  color: var(--ink-600);
   transition: color 240ms var(--in);
 }
 
 .work-item-title {
-  display: block;
+  display: none;
   margin-top: 1px;
   font-family: var(--font-body);
   font-size: 12px;
@@ -1764,12 +1792,13 @@
 .work-item:hover .work-item-label,
 .work-item:focus-visible .work-item-label,
 .work-item.on .work-item-label {
-  color: var(--lotus-600);
+  color: var(--wood-deep);
+  font-weight: 650;
 }
 
 .work-item.on .work-item-label::after {
   content: "";
-  display: inline-block;
+  display: none;
   width: 5px;
   height: 5px;
   margin-left: 8px;
@@ -1828,8 +1857,8 @@
     padding: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--cream-200);
-    border-radius: 999px;
+    border: 0;
+    border-radius: 0;
     color: var(--ink-600);
   }
 
@@ -1855,8 +1884,8 @@
     align-items: center;
     max-width: calc(100vw - 40px);
     padding: 9px 14px 9px 18px;
-    border: 1px solid var(--cream-200);
-    border-radius: 999px;
+    border: 0;
+    border-radius: 0;
     background: var(--cream-50);
     box-shadow: 0 10px 26px -10px rgba(34, 27, 22, 0.34);
   }
@@ -2028,8 +2057,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: 1px solid var(--cream-200);
-    border-radius: 999px;
+    border: 0;
+    border-radius: 0;
     padding: 6px 14px;
     background: transparent;
     white-space: nowrap;
@@ -2052,15 +2081,15 @@
     position: static;
     transform: none;
     font-size: 12px;
-    letter-spacing: 0.1em;
+    letter-spacing: 0;
   }
 
   .rm-sheet .pc-pt.on {
-    border-color: var(--lotus-600);
+    border-color: transparent;
   }
 
-  .rm-sheet .pc-pt.on i { background: var(--lotus-600); }
-  .rm-sheet .pc-pt.on span { color: var(--lotus-600); }
+  .rm-sheet .pc-pt.on i { background: var(--wood-deep); }
+  .rm-sheet .pc-pt.on span { color: var(--wood-deep); font-weight: 600; }
 }
 
 /* The embedded case-study pages.
@@ -2111,17 +2140,18 @@
 .rm-creed {
   position: absolute;
   left: 44%;
-  top: 19%;
+  top: 20%;
   translate: -50% 0;
   margin: 0;
-  width: 27%;
+  width: 24%;
   font-family: var(--font-body);
-  font-size: 0.84cqw;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  line-height: 1.7;
+  font-size: 0.86cqw;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.6;
   text-align: center;
-  color: var(--ink-400);
+  color: var(--ink-600);
+  text-wrap: balance;
 }
 
 /* Work with me, opposite the other links. */
@@ -2129,52 +2159,16 @@
   position: absolute;
   right: 3.5%;
   top: 93%;
-  font-size: 0.76cqw;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-400);
+  font-size: 0.84cqw;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-600);
   text-decoration: none;
   transition: color 300ms var(--in);
 }
 
 .rm-hire:hover,
 .rm-hire:focus-visible { color: var(--lotus-600); }
-
-/* Where an answer leads. */
-.rm-talk-links {
-  list-style: none;
-  margin: var(--s4) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.rm-talk-links button {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  border: 0;
-  background: none;
-  padding: 6px 0;
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--lotus-600);
-  cursor: pointer;
-  text-align: left;
-  transition: color 300ms var(--in);
-}
-
-.rm-talk-links button::before {
-  content: "→";
-  font-size: 12px;
-  opacity: 0.7;
-}
-
-.rm-talk-links button:hover,
-.rm-talk-links button:focus-visible { color: var(--wood-deep); }
 
 /* ── Letters, clustered in from the right ────────────────────────────── */
 
@@ -2185,9 +2179,7 @@
   50% { transform: translateY(2px); opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
 
-}
 
 /* The room fills the window and no more. */
 .rm { min-height: 100dvh; height: 100dvh; overflow: hidden; }
@@ -2197,8 +2189,7 @@
   .rm { height: auto; min-height: 100dvh; overflow: visible; overflow-x: clip; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-}
+
 
 /* ══════════════════════════════════════════════════════════════════════════
    The phone
@@ -2234,29 +2225,31 @@
 .rc-name {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 480;
   font-size: clamp(2.4rem, 12vw, 3.2rem);
   line-height: 1;
   color: var(--wood-deep);
+  letter-spacing: -0.022em;
 }
 
 .rc-tagline {
   margin: 12px 0 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-400);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-600);
+  font-family: var(--font-display);
 }
 
 .rc-creed {
   margin: 12px auto 0;
   max-width: 30ch;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.7;
-  color: var(--ink-400);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.55;
+  color: var(--ink-600);
+  text-wrap: balance;
 }
 
 /* The kolam takes the middle of whatever room the screen leaves, so a tall
@@ -2437,7 +2430,7 @@
 }
 
 .rc-award-who {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: 1.55rem;
   line-height: 1.1;
   color: var(--ink-900);
@@ -2539,15 +2532,15 @@
 .rc-peg-cap {
   display: block;
   padding: 7px 0 9px;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-400);
   text-align: center;
+  font-family: var(--font-serif);
 }
 
-.rc-peg.is-on .rc-peg-cap { color: var(--lotus-600); }
+.rc-peg.is-on .rc-peg-cap { color: var(--ink-900); font-weight: 600; }
 
 /* What that photograph was, in place. A fixed well, so choosing one never
    moves the string above it. */
@@ -2558,11 +2551,11 @@
 
 .rc-told-year {
   margin: 0;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-400);
+  font-family: var(--font-serif);
 }
 
 .rc-told-title {
@@ -2635,10 +2628,9 @@
 
 .rc-note-name {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-900);
 }
 
@@ -2665,7 +2657,7 @@
 
 .rc-note-inner p {
   margin: 12px 0 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ink-900);
@@ -2677,10 +2669,9 @@
   display: block;
   margin: 44px auto 0;
   text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink-400);
   text-decoration: none;
 }
@@ -2693,10 +2684,9 @@
 }
 
 .rc-utils a {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink-400);
   text-decoration: none;
 }
@@ -2755,9 +2745,7 @@ body.work-open .rc-elephant {
   display: flex;
   flex-direction: column;
   padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  background:
-    repeating-linear-gradient(180deg, rgba(94, 50, 32, 0.02) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, #fdfaf4 0%, var(--jasmine) 74%, #f5eee1 100%);
+  background: var(--jasmine);
   overflow: hidden;
   translate: 100% 0;
   transition: translate 520ms var(--in), box-shadow 520ms var(--in);
@@ -2770,23 +2758,6 @@ body.work-open .rc-elephant {
   box-shadow: -18px 0 40px -20px rgba(34, 27, 22, 0.4);
 }
 
-.rc-chat-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex: none;
-}
-
-.rc-chat-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1.7rem;
-  line-height: 1.1;
-  color: var(--wood-deep);
-}
-
 .rc-chat-x {
   display: flex;
   align-items: center;
@@ -2794,7 +2765,7 @@ body.work-open .rc-elephant {
   width: 36px;
   height: 36px;
   flex: none;
-  border: 1px solid var(--cream-200);
+  border: 0;
   border-radius: 999px;
   background: none;
   color: var(--ink-600);
@@ -2810,66 +2781,280 @@ body.work-open .rc-elephant {
   stroke-linecap: round;
 }
 
-/* The answer takes the room that is left, and is clipped rather than
-   scrolled — the panel is always exactly one screen. */
-.rc-chat-answer {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  padding-top: 18px;
-}
-
-.rc-chat-answer p {
-  margin: 0;
-  white-space: pre-line;
-  font-family: var(--font-label);
-  font-size: 12.5px;
-  line-height: 1.75;
-  color: var(--ink-900);
-}
-
-.rc-chat-typing { display: flex; gap: 5px; }
-
-.rc-chat-typing i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--lotus-600);
-  animation: rmDot 1.1s ease-in-out infinite;
-}
-
-.rc-chat-typing i:nth-child(2) { animation-delay: 0.16s; }
-.rc-chat-typing i:nth-child(3) { animation-delay: 0.32s; }
-
-.rc-chat-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  flex: none;
-  padding-top: 16px;
-  border-top: 1px solid var(--cream-200);
-}
-
-.rc-chat-pill {
-  border: 1px solid var(--cream-200);
-  border-radius: 999px;
-  background: transparent;
-  padding: 6px 13px;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--ink-600);
-  cursor: pointer;
-}
-
-.rc-chat-pill.is-on {
-  color: var(--lotus-600);
-  border-color: var(--lotus-600);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rc-cue svg,
   .rc-elephant { animation: none; }
   .rc-chat-sheet { transition-duration: 160ms; }
   .rc-note-body { transition: none; }
+}
+
+
+
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Controls — one language for every button on the site
+
+   No hairline outlines and no pills. An icon button is just its glyph; a
+   soft disc blooms behind it on hover and it gives a little on press. A
+   link-button is text with an underline that draws in. The picker that floats
+   over the work on a phone is just its words on a frosted strip.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.rm-sheet-x,
+.rc-chat-x,
+.work-back,
+.cs-lightbox-x {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+  transition: color var(--m-out) var(--ease), transform var(--m-press) var(--ease);
+}
+
+.rm-sheet-x::before,
+.rc-chat-x::before,
+.work-back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--cream-200);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity var(--m-out) var(--ease),
+    scale var(--m-out) var(--ease);
+}
+
+.rm-sheet-x:hover::before,
+.rm-sheet-x:focus-visible::before,
+.rc-chat-x:active::before,
+.work-back:hover::before,
+.work-back:focus-visible::before {
+  opacity: 0.75;
+  scale: 1;
+}
+
+.rm-sheet-x:hover,
+.work-back:hover { border-color: transparent; color: var(--wood-deep); }
+
+.rm-sheet-x:active,
+.rc-chat-x:active,
+.work-back:active,
+.cs-lightbox-x:active { transform: translateY(1px) scale(0.985); }
+
+
+.cs-lightbox-x { background: rgba(11, 9, 8, 0.55); border-radius: 50%; }
+
+/* Work browser header: the title in the display face, the small names as
+   captions in the body face. Sentence case, no tracking. */
+.work-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 450;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-600);
+}
+
+@media (min-width: 901px) {
+  .work-picker-co,
+  .work-next-label {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .work-picker-name,
+  .work-next-name {
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+/* Award sheet links: words, not capsules. */
+.aw-links { gap: 22px; margin-top: 22px; }
+
+.aw-link,
+.aw-link.is-primary {
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-900);
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition:
+    color var(--dur-2) var(--in),
+    background-size var(--dur-3) var(--in);
+}
+
+.aw-link.is-primary { color: var(--lotus-800); font-weight: 600; background-size: 100% 1px; }
+
+.aw-link:hover,
+.aw-link:focus-visible { color: var(--lotus-600); background-size: 100% 1px; }
+
+.aw-link span { transition: translate var(--dur-2) var(--in); }
+.aw-link:hover span { translate: 2px -2px; }
+
+@media (max-width: 900px) {
+  .work-next {
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    transition: transform var(--dur-1) var(--in);
+  }
+
+  .work-next:active { transform: translateY(1px) scale(0.985); }
+
+  .work-next::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--cream-200);
+    opacity: 0;
+    scale: 0.4;
+    transition: opacity var(--dur-1) var(--in), scale var(--dur-2) var(--in);
+  }
+
+  .work-next:active::before,
+  .work-back:active::before { opacity: 0.75; scale: 1; }
+
+  /* The picker sits in the top bar beside the back arrow, as plain words.
+     Floating over the study it covered whatever you were reading. */
+  .work-picker {
+    position: static;
+    translate: none;
+    max-width: none;
+    min-width: 0;
+    min-height: 44px;
+    gap: 8px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: var(--ink-900);
+    transition: transform var(--dur-1) var(--in);
+  }
+
+  .work-picker:hover,
+  .work-picker.on { color: var(--ink-900); }
+
+  .work-picker:active { transform: translateY(1px) scale(0.985); }
+
+  /* The company is in the menu; the bar only needs the project. */
+  .work-picker-co { display: none; }
+
+  .work-picker-name {
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Phone: moving between case studies, from the bottom of the screen.
+   Back in the left corner, next in the right, and the project you are on
+   between them with its menu — white tiles on a small shadow, no outlines.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 900px) {
+  .work-head {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .work-back,
+  .work-next,
+  .work-picker {
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 70;
+    min-height: 48px;
+    border: 0;
+    background: var(--jasmine);
+    box-shadow: 0 4px 14px -6px rgba(34, 27, 22, 0.35);
+    color: var(--ink-900);
+  }
+
+  .work-back,
+  .work-next {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 14px;
+  }
+
+  .work-back { left: 16px; }
+  .work-next { right: 16px; }
+
+  .work-back::before,
+  .work-next::before { display: none; }
+
+  .work-picker {
+    left: 50%;
+    translate: -50% 0;
+    max-width: calc(100vw - 160px);
+    padding: 0 16px 0 20px;
+    border-radius: 999px;
+  }
+
+  .work-picker-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* The bar floats over the end of the study, so the study ends above it. */
+  .cs-zari.is-end { margin-bottom: 88px; }
+}
+
+/* ── Home, and the arrows only moving between projects ──────────────── */
+
+.work-home {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--jasmine);
+  box-shadow: 0 4px 16px -6px rgba(34, 27, 22, 0.3);
+  color: var(--ink-900);
+  font: 500 14px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.work-home svg { width: 18px; height: 18px; }
+.work-home:active { scale: 0.97; }
+
+.work-back { color: var(--ink-900); }
+
+@media (max-width: 900px) {
+  /* Sits on the saree border at the top of the study. */
+  .work-home {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    z-index: 70;
+  }
+
+  .work-next,
+  .work-next .work-next-label { color: var(--ink-900); }
 }

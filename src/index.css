@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Courier+Prime:wght@400;700&display=swap');
 @import "tailwindcss";
 
-body {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+/* One type system for every surface. The tokens live in landing/landing.css. */
+body,
+button {
+  font-family: var(--font-body);
 }
 
 h1,
@@ -10,13 +11,12 @@ h2,
 h3,
 h4,
 h5,
-h6,
-button {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+h6 {
+  font-family: var(--font-display);
 }
 
 .typewriter-text {
-  font-family: 'Courier Prime', monospace;
+  font-family: var(--font-body);
   font-size: 14px;
   line-height: 2;
 }

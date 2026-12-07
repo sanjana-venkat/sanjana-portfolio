@@ -1,0 +1,591 @@
+/* ==========================================================================
+   The room — a miniature you can turn. Phone and desktop.
+
+   The film's own background is --paper, so the page is the same colour and
+   the miniature sits on it with no edge. One prefix: tr-.
+   ========================================================================== */
+
+.tr {
+  --paper: #fcfaf6;
+  --fw: 115vw; /* the film, a little wider than the screen, so it can pan */
+
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  color: var(--ink-900);
+  overflow-x: clip;
+}
+
+/* ── Her kolam, her name ─────────────────────────────────────────────── */
+
+.tr-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 0;
+  text-align: center;
+}
+
+.tr-head .pr-kolam {
+  width: 128px;
+  height: 128px;
+  margin-bottom: 12px;
+}
+
+.tr-name {
+  margin: 0;
+  font-family: var(--font-name);
+  font-size: 56px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.tr-role {
+  margin: 8px 0 0;
+  font-family: var(--font-name);
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--ink-600);
+}
+
+.tr-creed {
+  margin: 24px 0 0;
+  max-width: 30ch;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 27px;
+  color: var(--ink-600);
+  text-wrap: pretty;
+}
+
+.tr-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+/* ── The stage, and the film on it ───────────────────────────────────── */
+
+.tr-stage {
+  position: relative;
+  height: calc(var(--fw) * 0.5625);
+  margin-top: 32px;
+  /* Clipped at the sides only: the room is cut out, so nothing above or
+     below it needs hiding. */
+  overflow-x: clip;
+  overflow-y: visible;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+}
+
+.tr-stage:active { cursor: grabbing; }
+
+.tr-film {
+  --pan: 7;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--fw);
+  aspect-ratio: 16 / 9;
+  translate: calc(var(--pan) * -1%) 0;
+}
+
+.tr-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 500ms var(--in);
+}
+
+.tr-stage.is-ready .tr-canvas { opacity: 1; }
+
+/* ── Things you can tap ──────────────────────────────────────────────── */
+
+.tr-spot {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tr-spot:focus-visible {
+  outline: 2px solid var(--lotus-600);
+  outline-offset: 2px;
+}
+
+/* A small mark on each thing, so you know it opens. It breathes until you
+   first turn the room, then rests. */
+.tr-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--jasmine);
+  box-shadow: 0 0 0 2px rgba(184, 92, 114, 0.55), 0 2px 6px rgba(34, 27, 22, 0.25);
+  opacity: 0;
+  transition: opacity 400ms var(--in);
+}
+
+.tr-stage.is-ready .tr-dot { opacity: 0.9; }
+
+.tr-stage.is-ready:not(.is-turned) .tr-dot {
+  animation: trBreathe 2.4s var(--in) infinite;
+}
+
+/* One dot for the string of photos (on JPMC), none on her, and the letter
+   box's only once you have turned towards it. */
+.tr-spot[data-spot^="photo"] .tr-dot,
+.tr-spot[data-spot="her"] .tr-dot { display: none; }
+.tr-spot[data-spot="photo4"] .tr-dot { display: block; }
+.tr-stage:not(.is-round) [data-spot="letters"] .tr-dot { opacity: 0; }
+
+@keyframes trBreathe {
+  50% { box-shadow: 0 0 0 7px rgba(184, 92, 114, 0), 0 2px 6px rgba(34, 27, 22, 0.25); }
+}
+
+/* Its name, on hover. */
+.tr-tag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  translate: -50% 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.94);
+  box-shadow: 0 6px 16px -8px rgba(34, 27, 22, 0.35);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--ink-900);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--in), translate 200ms var(--in);
+}
+
+.tr-spot[data-spot="her"] .tr-tag { bottom: auto; top: 8%; }
+
+@media (hover: hover) and (pointer: fine) {
+  .tr-spot:hover .tr-tag,
+  .tr-spot:focus-visible .tr-tag {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+/* ── Arrival ─────────────────────────────────────────────────────────── */
+
+.tr.is-arriving .pr-kolam { animation: prFade 700ms var(--in) both; }
+.tr.is-arriving .tr-name { animation: prRise 700ms var(--in) 120ms both; }
+.tr.is-arriving .tr-role { animation: prRise 600ms var(--in) 240ms both; }
+.tr.is-arriving .tr-creed,
+.tr.is-arriving .tr-foot { animation: prRise 600ms var(--in) 360ms both; }
+
+/* ── Desktop: her name on the left, the room filling the rest ────────── */
+
+@media (min-width: 901px) {
+  .tr {
+    display: grid;
+    grid-template-columns: minmax(372px, 24vw) 1fr;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .tr-head {
+    position: relative;
+    z-index: 1;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 0 64px clamp(32px, 3vw, 80px);
+    text-align: left;
+  }
+
+  .tr-head .pr-kolam {
+    width: 112px;
+    height: 112px;
+    margin: 0 0 20px -8px;
+  }
+
+  .tr-name { font-size: clamp(56px, 4.6vw, 76px); }
+
+  .tr-stage {
+    height: 100dvh;
+    margin: 0;
+  }
+
+
+  /* The room as big as the window allows. The frames carry empty margins
+     (the solid room spans about 7.6% to 91.7% of a frame at its widest), so
+     the film runs 7% past the window's right edge and the room's left wall
+     still stops 16px short of the text. */
+  .tr-film {
+    top: 50%;
+    left: auto;
+    right: 0;
+    width: min((100% - 16px) / 0.854, (100dvh - 100px) * 16 / 9);
+    translate: 7% -50%;
+    transition: scale 900ms var(--in);
+    transform-origin: var(--wx) var(--wy);
+  }
+
+  /* Asking her: into the garden first, then the conversation over it. */
+  .rm.is-talking .tr-film { scale: 3.2; }
+
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   2D — the room laid flat: her, then the wall she faces, then the wall on
+   her left. Each wall is a plaster panel on a teak skirting.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.fl { display: block; height: auto; overflow: visible; }
+
+.fl .tr-head { padding-bottom: 8px; }
+
+.fl-her {
+  display: block;
+  width: min(86vw, 420px);
+  margin: 8px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.fl-her img { display: block; width: 100%; height: auto; }
+
+.fl-wall {
+  position: relative;
+  max-width: 960px;
+  margin: 24px 16px 0;
+  padding: 28px 20px 44px;
+  border-radius: 4px 4px 0 0;
+  background: #fdf6ec;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 30px -24px rgba(34, 27, 22, 0.4);
+}
+
+.fl-skirting {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background: linear-gradient(#8a5434, #6e3f25);
+}
+
+.fl-h {
+  margin: 0 0 20px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 32px;
+  color: var(--ink-900);
+}
+
+.fl-frames {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.fl-frame,
+.fl-medal,
+.fl-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fl-frame { display: flex; flex-direction: column; gap: 10px; }
+
+/* A gilt frame with a dark mat, like the ones in the room. */
+.fl-frame-art {
+  display: block;
+  padding: 10px;
+  border: 6px solid #c9a24f;
+  border-radius: 2px;
+  background: #2b2a2c;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 12px 22px -14px rgba(34, 27, 22, 0.6);
+}
+
+.fl-frame-art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.fl-cap {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--ink-900);
+}
+
+.fl-sub {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-600);
+}
+
+.fl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 24px;
+  margin-top: 28px;
+}
+
+.fl-medal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fl-medal-art { display: block; width: 44px; flex: none; }
+.fl-medal-art svg { display: block; width: 100%; height: auto; }
+
+.fl-more {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-900);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(34, 27, 22, 0.25);
+}
+
+/* The photographs, pegged on a string. */
+.fl-string {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin: 0 -20px;
+  padding: 14px 20px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fl-string::-webkit-scrollbar { display: none; }
+
+.fl-cord {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 14px;
+  height: 1px;
+  background: #9a7b52;
+}
+
+.fl-photo {
+  position: relative;
+  flex: none;
+  width: 104px;
+  padding: 6px 6px 22px;
+  border: 0;
+  background: var(--jasmine);
+  box-shadow: 0 8px 16px -10px rgba(34, 27, 22, 0.5);
+  rotate: var(--tilt);
+  cursor: pointer;
+}
+
+.fl-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.fl-peg {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 6px;
+  height: 16px;
+  margin-left: -3px;
+  border-radius: 1px;
+  background: #a8754a;
+}
+
+.fl-year {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink-600);
+}
+
+/* The letter box: teak, with the letters standing up out of its mouth. */
+.fl-post {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fl-post-art {
+  position: relative;
+  display: block;
+  width: 104px;
+  height: 150px;
+}
+
+.fl-slip {
+  position: absolute;
+  left: 50%;
+  bottom: 50px;
+  width: 32px;
+  height: 84px;
+  margin-left: calc(-16px + var(--dx));
+  rotate: var(--tilt);
+  transform-origin: 50% 96%;
+  background: var(--cream-50);
+  border: 1px solid var(--wood-400);
+}
+
+.fl-box {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 96px;
+  border-radius: 3px 3px 12px 12px;
+  background: var(--wood-mid);
+  box-shadow: 0 10px 18px -10px rgba(34, 27, 22, 0.4);
+}
+
+.fl-box::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  border-radius: 3px 3px 0 0;
+  background: var(--wood-lit);
+  box-shadow: 0 2px 0 var(--wood-deep);
+}
+
+.fl-slot {
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  width: 18px;
+  height: 18px;
+  translate: -50% 0;
+  border: 2px solid var(--wood-deep);
+  border-radius: 1px;
+}
+
+.fl-post-cap {
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lotus-600);
+}
+
+.fl-post-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-600);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fl-slip { transition: translate 240ms var(--in); }
+  .fl-post:hover .fl-slip { translate: 0 -4px; }
+}
+
+.fl .pr-foot { margin-top: 48px; }
+
+@media (min-width: 901px) {
+  .fl { padding-bottom: 140px; }
+  .fl .tr-head { align-items: center; text-align: center; padding: 72px 24px 8px; }
+  .fl-her { width: 380px; }
+  .fl-wall { margin: 32px auto 0; padding: 40px 48px 60px; }
+  .fl-frames { grid-template-columns: 1fr 1fr; gap: 32px; }
+  .fl-string { flex-wrap: wrap; overflow: visible; margin: 0; padding: 14px 0 8px; gap: 18px; }
+  .fl-photo { width: 128px; }
+}
+
+/* Elsewhere: bigger, each with its mark. */
+.tr .pr-utils {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.tr .pr-utils a {
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-900);
+  text-decoration: none;
+}
+
+.tr .pr-utils svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tr .pr-utils a:hover { color: var(--lotus-600); }
+}
+
+@media (min-width: 901px) {
+  .tr .pr-utils { justify-content: flex-start; }
+  .fl .pr-utils { justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-dot { animation: none !important; }
+  .tr.is-arriving * { animation: none !important; }
+  .tr-film { transition: none; }
+}
+
+/* No hover bubble on her: tapping her opens the chat, and that's enough. */
+.tr-spot[data-spot="her"] .tr-tag { display: none; }

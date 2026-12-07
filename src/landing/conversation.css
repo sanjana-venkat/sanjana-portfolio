@@ -1,0 +1,275 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   The conversation (Conversation.jsx), as a message thread.
+
+   Her bubbles on the left in warm cream, yours on the right in lotus, the
+   questions you can ask as pills along the bottom. One column, the same on a
+   phone and in the desktop panel.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* The conversation opens where you are, not as a panel sliding in: it fades
+   up over the screen on a wash of maroon, pink, leaf green and off-white,
+   with whatever is behind blurred through it. On a desktop the room first
+   walks you up to the garden doors, and the conversation opens over the
+   garden. */
+.rm .rc-chat-scrim { display: none; }
+
+.rm .rc-chat .rc-chat-sheet {
+  inset: 0;
+  left: 0;
+  width: auto;
+  padding: 0;
+  translate: none;
+  box-shadow: none;
+  opacity: 0;
+  scale: 1.02;
+  background: rgba(251, 236, 219, 0.72);
+  -webkit-backdrop-filter: blur(26px) saturate(1.2);
+  backdrop-filter: blur(26px) saturate(1.2);
+  transition: opacity 320ms var(--in), scale 420ms var(--in);
+}
+
+.rm .rc-chat.is-on .rc-chat-sheet {
+  opacity: 1;
+  scale: 1;
+  translate: none;
+  box-shadow: none;
+}
+
+/* Desktop: into the garden first. */
+@media (min-width: 901px) {
+  .rm .rm-canvas {
+    transform-origin: 8.5% 39%;
+    transition: scale 900ms var(--in), filter 900ms var(--in);
+  }
+
+  .rm.is-talking .rm-canvas { scale: 3.4; }
+
+  .rm .rc-chat.is-desk .rc-chat-sheet { transition-delay: 0ms; }
+  .rm .rc-chat.is-desk.is-on .rc-chat-sheet { transition-delay: 520ms; }
+
+  .cv.is-desk {
+    width: min(680px, 100%);
+    margin: 0 auto;
+  }
+}
+
+.cv {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: none;
+  font-family: var(--font-body);
+  color: var(--ink-900);
+}
+
+/* ── Who you are talking to ──────────────────────────────────────────── */
+
+.cv-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 12px 14px 20px;
+}
+
+.cv-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cv-who { flex: 1; min-width: 0; }
+
+.cv-name {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.cv-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-600);
+}
+
+.cv-x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.cv-x svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* ── The thread ──────────────────────────────────────────────────────── */
+
+.cv-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px 24px;
+}
+
+.cv-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 84%;
+}
+
+.cv-group.is-her { align-self: flex-start; align-items: flex-start; }
+.cv-group.is-me { align-self: flex-end; align-items: flex-end; }
+
+.cv-b {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 20px;
+  font-size: 16px;
+  line-height: 22px;
+  text-wrap: pretty;
+  animation: cvIn 260ms var(--in) both;
+  animation-delay: calc(var(--k, 0) * 140ms);
+}
+
+.is-her .cv-b {
+  background: rgba(251, 248, 242, 0.88);
+  color: var(--ink-900);
+}
+
+.is-me .cv-b {
+  background: var(--lotus-600);
+  color: var(--jasmine);
+}
+
+/* The tail: the last bubble of a run tucks its corner toward the speaker. */
+.is-her .cv-b:last-child { border-bottom-left-radius: 6px; }
+.is-me .cv-b:last-child { border-bottom-right-radius: 6px; }
+
+.cv-list {
+  display: grid;
+  gap: 6px;
+  padding-left: 14px;
+  list-style: none;
+}
+
+.cv-list strong { font-weight: 600; }
+
+.cv-list li { padding-left: 2px; }
+
+.cv-quote {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-style: italic;
+}
+
+.cv-quote p { margin: 0; }
+
+.cv-link {
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.is-her .cv-link {
+  background: rgba(251, 248, 242, 0.88);
+  color: var(--lotus-800);
+  font-weight: 600;
+}
+
+.cv-typing {
+  display: flex;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.cv-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-400);
+  animation: cvDot 1.1s ease-in-out infinite;
+}
+
+.cv-typing i:nth-child(2) { animation-delay: 0.15s; }
+.cv-typing i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes cvDot {
+  0%, 60%, 100% { opacity: 0.35; translate: 0 0; }
+  30% { opacity: 1; translate: 0 -3px; }
+}
+
+@keyframes cvIn {
+  from { opacity: 0; translate: 0 6px; }
+}
+
+/* ── What you can ask ────────────────────────────────────────────────── */
+
+.cv-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.cv-pills::-webkit-scrollbar { display: none; }
+
+.cv-pill {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(251, 248, 242, 0.72);
+  color: var(--lotus-800);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--m-in) var(--in), scale var(--m-press) var(--in);
+}
+
+.cv-pill:active { scale: 0.96; }
+.cv-pill:disabled { opacity: 0.5; cursor: default; }
+.cv-pill.is-asked { color: var(--ink-400); }
+
+@media (hover: hover) and (pointer: fine) {
+  .cv-pill:hover:not(:disabled) { background: var(--jasmine); }
+}
+
+/* On a desktop there is room to wrap them, so every question is visible. */
+.cv.is-desk .cv-pills {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-b,
+  .cv-typing i { animation: none; }
+}

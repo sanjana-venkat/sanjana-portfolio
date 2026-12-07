@@ -84,7 +84,11 @@ export default function CaseStudy({ study }) {
     };
   }, [measure, study]);
 
+
   const all = [...study.sections, ...(study.reflection ? [study.reflection] : [])];
+  // One moment per study (taste skill): the first pull quote lights up as it
+  // is read; the others stand still.
+  const firstPull = all.flatMap((sec) => sec.blocks).find((b) => b.pull);
   const film = study.films[all[active]?.film] || Object.values(study.films)[0];
   const filmKeys = Object.keys(study.films);
   // Studies that cut one recording into per-section moments carry the range on
@@ -109,13 +113,17 @@ export default function CaseStudy({ study }) {
       ref={scroller}
       onScroll={measure}
     >
+      {/* The zari border: the study opens the way a saree's edge does, and
+          that is the only ornament in it. No eyebrows, no rules. */}
+      <div className="cs-zari" aria-hidden="true" />
+
       <header className="cs-head">
-        {/* One line, above the title: role, the number, and anywhere the
-            work actually lives. It used to repeat under the lede, which read
-            as a second eyebrow. */}
+        {/* Role, the number, and anywhere the work actually lives. Set under
+            the lede by the stylesheet, so the title is the first thing read. */}
         <p className="cs-kicker">
           <span>{study.kicker}</span>
           {study.win && <span className="cs-win">{study.win}</span>}
+          {study.tools && <span className="cs-tools">Tools: {study.tools}</span>}
           {[...(study.links || []), ...(study.link ? [study.link] : [])].map((l) => (
             <a key={l.href} className="cs-kicker-link" href={l.href} target="_blank" rel="noreferrer">
               {l.label}
@@ -225,15 +233,16 @@ export default function CaseStudy({ study }) {
               key={section.id || section.eyebrow}
               ref={(el) => (marks.current[i] = el)}
             >
-              <p className="cs-eyebrow">{section.eyebrow}</p>
               <h2 className="cs-h2">{section.title}</h2>
               {section.blocks.map((block, k) => (
-                <Block key={k} b={block} />
+                <Block key={k} b={block} moment={block === firstPull} />
               ))}
             </section>
           ))}
         </div>
       </div>
+
+      <div className="cs-zari is-end" aria-hidden="true" />
 
       {zoomed && <Lightbox film={film} onClose={() => setZoomed(false)} />}
     </div>
@@ -303,10 +312,18 @@ function Lightbox({ film, onClose }) {
   );
 }
 
-function Block({ b }) {
+function Block({ b, moment }) {
+  if (b.carousel)
+    return (
+      <div className="cs-pair is-carousel" tabIndex={0} aria-label="Swipe for more screens">
+        {b.carousel.map((one, i) => (
+          <Shot key={i} b={one} inPair />
+        ))}
+      </div>
+    );
   if (b.pair)
     return (
-      <div className={`cs-pair${b.stack ? " is-stack" : ""}`}>
+      <div className={`cs-pair${b.stack ? " is-stack" : ""}${b.compare ? " is-compare" : ""}`}>
         {b.pair.map((one, i) => (
           <Shot key={i} b={one} inPair />
         ))}
@@ -314,19 +331,13 @@ function Block({ b }) {
     );
   if (b.img || b.video) return <Shot b={b} />;
   if (b.quote) return <blockquote className="cs-quote">{b.quote}</blockquote>;
-  if (b.pull) return <p className="cs-pull">{b.pull}</p>;
-  if (b.stat)
-    return (
-      <div className="cs-stat">
-        <p className="cs-stat-n">{b.stat}</p>
-        <p className="cs-stat-p">{b.p}</p>
-      </div>
-    );
+  if (b.pull) return moment ? <Pull text={b.pull} /> : <p className="cs-pull">{b.pull}</p>;
+  if (b.stat) return <Stat stat={b.stat} p={b.p} />;
   if (b.cards)
     return (
-      <div className={`cs-cards${b.dense ? " is-dense" : ""}`}>
-        {b.cards.map((c) => (
-          <div className="cs-card" key={c.name}>
+      <div className={`cs-cards${b.dense ? " is-dense" : ""}${b.row ? " is-row" : ""}`}>
+        {b.cards.map((c, k) => (
+          <div className="cs-card" key={c.name} style={{ "--k": k }}>
             <p className="cs-card-name">{c.name}</p>
             {c.lines.map((l, k) => (
               <p className="cs-card-line" key={k}>
@@ -356,6 +367,56 @@ function Block({ b }) {
       </div>
     );
   return <p className="cs-p">{b.p}</p>;
+}
+
+/* The sentence that carries the section, and the study's one moment: its
+   words start muted and light up in reading order as the line crosses the
+   middle of the screen. Read in full without motion or script. */
+function Pull({ text }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) return undefined;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+    el.classList.add("is-dim");
+    const words = [...el.querySelectorAll(".cs-pull-w")];
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add("is-lit");
+          io.unobserve(e.target);
+        });
+      },
+      { rootMargin: "0px 0px -45% 0px", threshold: 1 }
+    );
+    words.forEach((w) => io.observe(w));
+    return () => io.disconnect();
+  }, [text]);
+
+  return (
+    <p className="cs-pull" ref={ref}>
+      {text.split(/(\s+)/).map((tok, i) =>
+        /\S/.test(tok) ? (
+          <span key={i} className="cs-pull-w">
+            {tok}
+          </span>
+        ) : (
+          tok
+        )
+      )}
+    </p>
+  );
+}
+
+/* A number worth stopping on, set large beside its sentence. */
+function Stat({ stat, p }) {
+  return (
+    <div className="cs-stat">
+      <p className="cs-stat-n">{stat}</p>
+      <p className="cs-stat-p">{p}</p>
+    </div>
+  );
 }
 
 /* Most of these are flat diagrams drawn on white. Left on the cream they read

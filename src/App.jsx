@@ -39,9 +39,9 @@ const MINDSPACE_URL = "https://github.com/sanjana-venkat/mindspace";
 
 const WAYFARER_URL = TRAVEL_DNA_URL;
 
-const BODY = "[font-family:'Open_Sans',sans-serif]";
-const HEADING = "[font-family:'Plus_Jakarta_Sans',sans-serif]";
-const TYPEWRITE = "[font-family:'JetBrains_Mono',monospace]";
+const BODY = "[font-family:var(--font-body)]";
+const HEADING = "[font-family:var(--font-display)]";
+const TYPEWRITE = "[font-family:var(--font-body)]";
 
 const PILLS = [
   "show model design thinking",
@@ -76,18 +76,25 @@ What excites me most is conversational AI because voice captures uncertainty, ev
 
 Better than static interfaces. 
 
-At JPMC, I worked on AI across multiple surfaces:
+AI features I've shipped:
 
-• Personalization model
+• Jefit Connector
+  connect ChatGPT or Claude to Jefit, it reads your workouts and builds your plan
+
+• Personalization Model
   drove a 17% CTR lift through dynamic content adaptation
 
 • Casey AI
   handled 1,000+ customer conversations and acted as both a digital re-engagement strategy and lead qualifier for the business
 
-• ChatGPT + Gemini integrations
+• ChatGPT + Gemini Integrations
   prototypes used by leadership to communicate future product direction
 
-I also use AI as a thinking partner in my workflow to rapidly explore, prototype, and refine ideas.`,
+At JPMC and Paycom my design was traditional: Figma, presentations. Now, winning 1st place at a hackathon for Mindspace UI and working at a startup, it's Claude Code, Codex, Figma MCP, Magnific, Higgsfield and AI image and video generation.
+
+I feel more like a director now haha. I direct the scene, AI implements, and I iterate.
+
+But I also take breaks and move pixels myself. There's still something magical about iterating on my own. I come up with ideas as I draw, not after I see an output from AI.`,
 
   "product strategy thinking": `In bigger companies, it's hard to avoid disagreeing and going through multiple iterations, but I learnt that defining the problem early and aligning all stakeholders helps us ship fast.
 
@@ -100,11 +107,11 @@ That thinking helped the team move from "personalized content" to personalized r
 
 That's why I am so excited to unlock more possibilities with AI as we bring in real-time personalization with more data to build accurate recommendations.`,
 
-  "designing systems at scale": `When I first joined the team, a lot of the work was focused on reducing drop-offs. I had ideas from competitive analysis, but I kept running into important constraints:
+  "designing systems at scale": `When I first joined the team, a lot of the work was focused on reducing drop-offs. I had ideas from competitive analysis, but I kept hearing:
 
-• we do not have that data to pre-fill information
-• we cannot make this fully self-service
-• human advisors still need to be part of the journey
+> we do not have that data to pre-fill information
+> we cannot make this fully self-service
+> human advisors still need to be part of the journey
 
 That pushed me to learn the backend and map the full Apply & Fulfillment ecosystem. I created a service design blueprint that became a living document for all stakeholders.
 
@@ -125,6 +132,8 @@ The result:
 • Accelerated marketing velocity by 3 sprints
 • Scaled across multiple use cases
 
+At Jefit, I shipped 45 designs in my first 11 weeks.
+
 I also prototype with tools like Codex, Google AI Studio, Claude, and Google Stitch.
 
 Most recently, I took 1st place at the Berkeley × DeepMind hackathon with Mindspace, a Mac app that lets you Cmd + F your brain: capture anything on screen, say why it mattered, and get it back when you need it.
@@ -142,6 +151,8 @@ Then JPMC reached out.
 Turns out I had helped someone with a presentation at a conference I organized in college, and that stuck with them.
 
 I joined as a Senior Product Designer and moved quickly into AI initiatives, marketing strategy, personalization systems, and scalable design foundations.
+
+Now I'm a Growth Designer at Jefit, designing for 13M lifters. AI, paywalls, win-backs and the year-end recap.
 
 I learn by doing, and I do a lot :).`,
 
@@ -162,7 +173,7 @@ Because I learned that good design doesn't work unless people understand it.`,
 
   "show model design thinking": `I drove work and teams towards launch and learn even in a traditionally slower environment and deeply collaborated with product, engineering, marketing, senior leadership, and yes, data science and ML teams too.
 
-That's why I was so excited to see Model Designer as a role, shaping the UX strategy behind model classification, filtering, and response mapping.
+I thrive in thinking about the how and why: model classification, filtering, and response mapping.
 
 • Intent Classification Framework, I built a behavioral segmentation model to classify user intent and map it to personalized messaging that resonates with what users actually need in that moment starting with needs rather than data
 • Conversational AI, I defined constraints for edge cases in an omni-channel conversational AI handling 1,000+ customer conversations
@@ -193,7 +204,8 @@ const PROJECTS = [
   { slug: "ai-chat-journeys", group: "JPMorgan Chase", label: "AI Search Interfaces", title: "Agentic Search Experiences", study: "ai-chat-journeys" },
   { slug: "mindspace", group: "Hackathon", label: "1st Place \u00b7 Berkeley \u00d7 DeepMind", title: "Mindspace \u2014 Cmd + F your brain", url: MINDSPACE_URL, external: true },
   { slug: "model-design", group: "Hackathon", label: "Travel Personalization", title: "Outdone, Context-Aware Personalization", study: "model-design" },
-  { slug: "matchpoint", group: "Startup", label: "Multi-sport iOS App", title: "MatchPoint \u2014 One app, very different sports", study: "matchpoint" },
+  { slug: "jefit", group: "Startup", label: "Jefit \u2014 Growth Design", title: "Rebuilding Jefit's growth engine and revenue", study: "jefit" },
+  { slug: "matchpoint", group: "Startup", label: "MatchPoint \u2014 Multi-sport iOS App", title: "MatchPoint \u2014 One app, very different sports", study: "matchpoint" },
   { slug: "muesli", group: "Startup", label: "Speech-to-Text (Swift App)", title: "Muesli \u2014 Local-first dictation, made approachable", study: "muesli" },
   // frameHeight: the window height this embed is composed for. See the fitting
   // effect in WorkBrowserModal.
@@ -615,6 +627,12 @@ function WorkBrowserModal({ onClose, slug = "b2c", onSelect, origin = null }) {
         rotation.length
     ];
 
+  const prevProject =
+    rotation[
+      (rotation.findIndex((p) => p.slug === activeProject.slug) - 1 + rotation.length) %
+        rotation.length
+    ];
+
   const selectProject = (project) => {
     setPickerOpen(false);
     if (project.slug !== activeProject.slug) onSelect(project.slug);
@@ -649,7 +667,22 @@ function WorkBrowserModal({ onClose, slug = "b2c", onSelect, origin = null }) {
       <div className="mx-auto w-full min-w-0 max-w-[1560px] overflow-hidden flex flex-col flex-1 min-h-0">
         <div className="work-head">
           <div className="work-head-l">
-            <button type="button" className="work-back" onClick={onClose} aria-label="Close work browser">
+            {/* Home is its own button, so the arrows only ever move between
+                projects, both ways round. */}
+            <button type="button" className="work-home" onClick={onClose}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 11.5 12 5l8 6.5" />
+                <path d="M6.5 10v9h11v-9" />
+              </svg>
+              Home
+            </button>
+
+            <button
+              type="button"
+              className="work-back"
+              onClick={() => selectProject(prevProject)}
+              aria-label={`Previous project: ${prevProject.label}`}
+            >
               <ChevronLeftIcon className="h-[18px] w-[18px]" />
             </button>
 
@@ -775,9 +808,28 @@ function FigmaDeckModal({ onClose }) {
 
 const MODEL_DESIGN_INTRO = `I drove work and teams towards launch and learn even in a traditionally slower environment, deeply collaborating with product, engineering, marketing, and yes, data science and ML teams too!
 
-That's why I'm so excited see Model Designer, I thrive in thinking about the how and why more than "what should it look like?"`;
+I thrive in thinking about the how and why more than "what should it look like?"
+
+• Jefit, right now
+  Our MCP server returns structured data for the model plus an HTML template, so ChatGPT shows our real Progress Index card instead of drawing its own.
+
+• Mindspace, 1st place at Berkeley × DeepMind
+  I designed and pitched it, built with Abishek Sridhar, ML Engineer at Google DeepMind. Capture anything on your Mac with a keystroke, Gemini writes a summary beside your notes, never over them. Then you talk to what you know and see where the answer came from.
+
+• Outdone
+  Also with Abishek. We separated long-term preferences from current intent. I turned moods into 9 categories, each with its own rules, and set a signal hierarchy so the model knows which context wins. Gemini does the research and judgment, product logic handles hours and routing.`;
 
 const MODEL_DESIGN_LINKS = [
+  {
+    title: "Jefit AI Connector",
+    question: "What should the AI know about you?",
+    target: "jefit",
+  },
+  {
+    title: "Mindspace, 1st place",
+    question: "How should it remember for you?",
+    target: "mindspace",
+  },
   {
     title: "Chase MyHome Intent-Based Recommendations",
     question: "How should the system decide what to recommend?",
@@ -818,8 +870,9 @@ function linksForQuestion(question, open) {
 
   if (question === "let's talk AI") {
     return [
-      { label: "agentic search experiences", onSelect: () => open("ai-framer") },
-      { label: "conversational AI", onSelect: () => open("casey-ai") },
+      { label: "Jefit Connector", onSelect: () => open("jefit") },
+      { label: "Agentic Search Experiences", onSelect: () => open("ai-framer") },
+      { label: "Conversational AI", onSelect: () => open("casey-ai") },
     ];
   }
 
@@ -963,6 +1016,7 @@ export default function PortfolioHome() {
       b2c: "b2c",
       "service-design": "service-design",
       "exec-pitch": "exec-pitch",
+      jefit: "jefit",
       "ai-chat-journeys": "ai-chat-journeys",
       "conversational-agentic-ai": "conversational-agentic-ai",
     };
@@ -1009,26 +1063,21 @@ export default function PortfolioHome() {
           instant: instantType,
           showLinks,
           links: linksForQuestion(active, openProjectTarget),
+          answerFor,
+          linksFor: (q) => linksForQuestion(q, openProjectTarget),
           onAsk: setActive,
           onAnswerDone: () => setShowLinks(true),
         }}
       />
 
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
         @keyframes modalIn {
           from { opacity: 0; transform: translateY(18px) scale(0.98); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         html, body {
-          font-family: 'Open Sans', sans-serif;
           background: #F7F4F2;
-        }
-
-        h1, h2, h3, h4, h5, h6, button {
-          font-family: 'Plus Jakarta Sans', sans-serif;
         }
 
         .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }

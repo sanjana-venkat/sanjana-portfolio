@@ -1,4 +1,4 @@
-const FONT = "[font-family:'Plus_Jakarta_Sans',sans-serif]";
+const FONT = "[font-family:var(--font-body)]";
 
 function Link({ href, children, primary = false }) {
   return <a href={href} target="_blank" rel="noreferrer" className={`inline-flex rounded-full px-5 py-3 text-[13px] font-semibold transition hover:-translate-y-0.5 ${primary ? "bg-[#1D1D1B] text-white" : "bg-[#E8E3DF] text-[#1D1D1B]"}`}>{children}<span className="ml-2">↗</span></a>;

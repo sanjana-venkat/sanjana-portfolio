@@ -1,88 +1,99 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Conversation from "./Conversation";
 import KolamMark from "./KolamMark";
-import medalSvg from "./medal.svg?raw";
+import "./conversation.css";
 import { Statements, Story } from "./sections";
-import { AWARD, FEATURED, INTRO, STATEMENTS, STORY_MOMENTS } from "./landingData";
+import { AWARD, FEATURED, INTRO, MORE_WORK, STATEMENTS, STORY_MOMENTS, TOOLKIT } from "./landingData";
+import medalSvg from "./medal.svg?raw";
 import { useMediaQuery, usePrefersReducedMotion } from "./useMediaQuery";
 import "./landing.css";
 import "./room.css";
+import "./phoneroom.css";
+import "./floorplan.css";
+import "./turnroom.css";
 
 /**
  * The homepage is a room.
  *
- * ── How this is laid out ──────────────────────────────────────────────────
+ * A miniature of her room, on phone and desktop alike: a short film of it
+ * turning, cut into stills that follow your drag (TurnRoom). On it, the
+ * frames open the case studies, the medal opens Mindspace, the photographs
+ * open her story one at a time, the letter box opens what people wrote, the
+ * radio opens her toolkit, and she opens the conversation.
  *
- * Desktop is a fixed 1600×900 canvas, scaled to fit the window with a single
- * transform. Every object is positioned in canvas pixels, so the composition
- * is the composition — it cannot be reassembled by a media query, and it holds
- * at every window size. There is exactly one breakpoint in the stylesheet, and
- * below it the room is a different component (RoomColumn) rather than three
- * hundred lines of overrides fighting the desktop layout.
- *
- * One class prefix: rm-. Each selector is declared once.
- *
- * ── What is in the room ───────────────────────────────────────────────────
- *
- * Teak doors onto the backyard on the left, her name and the kolam on the back
- * wall, the carved bracket at the corner, the work on the side wall, a pin
- * board below it, and Sanjana at her desk.
- *
- * The objects are the navigation. Nothing is labelled: the frames open the
- * case studies, the photographs open the story, the postcards open what people
- * wrote, and she opens the conversation — the shade draws down over the room
- * and you talk on the cloth.
+ * The floor plan is the same room from above, for anyone who would rather
+ * read a map. The toggle at the top right switches between them.
  */
 
-const CANVAS_W = 1600;
-const CANVAS_H = 900;
 
 const SETTLE_KEY = "sv-room-settled";
+
+/* How long the arrival takes from first frame to last object resting. After
+   it, the arrival classes come off so hover motion owns the objects again. */
+const ARRIVAL_MS = 1400;
+
+/* Sheets that open over the room. They animate out as well as in, so closing
+   one is kept on screen for the length of its exit. */
+const SHEETS = new Set(["story", "statements", "award"]);
+const SHEET_EXIT_MS = 260;
+
+/** Read once, before first paint, so the room never flashes in and then
+    blinks out to start its arrival. */
+function shouldArrive() {
+  try {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    return window.sessionStorage?.getItem(SETTLE_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
 
 /* The conversation and the medal each have their own URL, so they are
    somewhere you can go back from. */
 const HASH_SECTIONS = { "#chat": "chat", "#mindspace": "award" };
 const SECTION_HASHES = { chat: "#chat", award: "#mindspace" };
 
-/* The music box on the sill.
-   Paste a Spotify share link here — a playlist, album or track — and the box
-   appears on the window sill and opens the player when tapped. Left empty the
-   box is simply not in the room, so nothing half-working ships.
-   e.g. "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"        */
-const SPOTIFY_URL =
-  "https://open.spotify.com/playlist/4QAHsxVZyx7Me34ewDzv4Z";
-
-/** Turn any Spotify share link into its embed player URL. */
-function spotifyEmbed(url) {
-  const m = url.match(/open\.spotify\.com\/(playlist|album|track|artist)\/([A-Za-z0-9]+)/);
-  return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0` : null;
-}
-
 const BOARD_PHOTOS = STORY_MOMENTS.filter((m) =>
   ["childhood", "utd", "chetna", "uxclub", "jpmc", "bay"].includes(m.id)
 );
-const BOARD_LETTERS = STATEMENTS.slice(0, 4);
 
 export default function Scene({ chat, onOpenProject }) {
   const [open, setOpen] = useState(
     () => HASH_SECTIONS[window.location.hash] || null
   ); // "story" | "statements" | "chat" | "award" | null
   const [focusId, setFocusId] = useState(null);
-  const [nearHer, setNearHer] = useState(false);
+  const [, setNearHer] = useState(false);
   const isPhone = useMediaQuery("(max-width: 900px)");
   const reduced = usePrefersReducedMotion();
 
-  // The one-time settle, per §1: three objects arrive, once, and never again.
-  const [settled, setSettled] = useState(true);
+  // The one-time arrival: the wall fills in once per visit, left to right,
+  // then never again until the next one.
+  const [settled, setSettled] = useState(() => !shouldArrive());
   useEffect(() => {
-    let seen = true;
     try {
-      seen = window.sessionStorage?.getItem(SETTLE_KEY) === "1";
       window.sessionStorage?.setItem(SETTLE_KEY, "1");
     } catch {
       /* private mode: the room simply arrives again next visit */
     }
-    if (!seen && !reduced) setSettled(false);
-  }, [reduced]);
+    if (settled) return undefined;
+    const t = setTimeout(() => setSettled(true), ARRIVAL_MS);
+    return () => clearTimeout(t);
+  }, [settled]);
+
+  // Keep a closing sheet mounted just long enough to play its exit, whether
+  // it was closed by the X, the scrim, Escape or the back button.
+  const [leaving, setLeaving] = useState(null);
+  const lastOpen = useRef(open);
+  useEffect(() => {
+    const was = lastOpen.current;
+    lastOpen.current = open;
+    if (!SHEETS.has(was) || open === was || reduced) return undefined;
+    setLeaving(was);
+    const t = setTimeout(() => setLeaving(null), SHEET_EXIT_MS);
+    return () => clearTimeout(t);
+  }, [open, reduced]);
+  const sheet = SHEETS.has(open) ? open : leaving;
+  const sheetLeaving = !SHEETS.has(open) && !!leaving;
 
   useEffect(() => {
     if (open !== "story") return;
@@ -100,7 +111,6 @@ export default function Scene({ chat, onOpenProject }) {
       else window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
     setOpen(null);
-    setFocusId(null);
     setNearHer(false);
   }, []);
 
@@ -112,7 +122,18 @@ export default function Scene({ chat, onOpenProject }) {
     setOpen(section);
     setNearHer(false);
   }, []);
-  const ask = useCallback(() => go("chat"), [go]);
+  const [firstQ, setFirstQ] = useState(null);
+  const ask = useCallback(() => {
+    setFirstQ(null);
+    go("chat");
+  }, [go]);
+  const askAbout = useCallback(
+    (q) => {
+      setFirstQ(q);
+      go("chat");
+    },
+    [go]
+  );
   const showAward = useCallback(() => go("award"), [go]);
 
   // Back and forward open and close the conversation and the medal.
@@ -140,29 +161,50 @@ export default function Scene({ chat, onOpenProject }) {
     setNearHer(false);
   }, []);
 
-  // Reaching for her nudges the shade; asking her pulls it the whole way.
-  const shade = open === "chat" ? "down" : nearHer && !isPhone ? "peek" : "up";
+  // Anything from the room or the plan opened at the size of the screen.
+  const [focus, setFocus] = useState(null); // { kind, id, rect }
 
-  const props = { openWith, onOpenProject, setNearHer, ask, showAward, settled };
+  // Two ways round the site: walking the room, or its floor plan.
+  const [view, setView] = useState("3d"); // "3d" | "2d"
+  const show = useCallback(
+    (kind, id) => (e) => setFocus({ kind, id, rect: e.currentTarget.getBoundingClientRect() }),
+    []
+  );
+
+  const props = { openWith, onOpenProject, setNearHer, ask, showAward, settled, show };
 
   return (
-    <div className={`rm${open ? " is-open" : ""}`}>
-      {isPhone ? <RoomColumn {...props} /> : <RoomCanvas {...props} />}
-
-      {isPhone ? (
-        <MobileChat open={open === "chat"} chat={chat} onClose={close} />
+    <div className={`rm${open ? " is-open" : ""}${open === "chat" ? " is-talking" : ""}`}>
+      {view === "2d" ? (
+        <FlatRoom onOpenProject={onOpenProject} showAward={showAward} ask={ask} show={show} settled={settled} />
       ) : (
-        <Shade state={shade} onPull={ask} onDrop={close}>
-          {open === "chat" && <DeskChat chat={chat} />}
-        </Shade>
+        <TurnRoom {...props} isPhone={isPhone} />
       )}
 
-      {open === "award" && <AwardSheet award={AWARD} onClose={close} />}
+      <ViewToggle view={view} onChange={setView} />
 
-      {!isPhone && (open === "story" || open === "statements") && (
-        <div className="rm-layer">
+      {/* The way into the conversation: the questions themselves, drifting
+          along the bottom of the screen. Tap one and it is asked. */}
+      <AskStrip
+        questions={chat.questions}
+        onPick={askAbout}
+        hidden={open === "chat" || !!focus}
+      />
+
+      {focus && (
+        <Focus focus={focus} onClose={() => setFocus(null)} onOpenProject={onOpenProject} />
+      )}
+
+      <ChatPanel open={open === "chat"} chat={chat} first={firstQ} onClose={close} variant={isPhone ? "phone" : "desk"} />
+
+      {sheet === "award" && (
+        <AwardSheet award={AWARD} onClose={close} leaving={sheetLeaving} />
+      )}
+
+      {!isPhone && (sheet === "story" || sheet === "statements") && (
+        <div className={`rm-layer${sheetLeaving ? " is-leaving" : ""}`}>
           <button type="button" className="rm-scrim" aria-label="Close" onClick={close} />
-          <div className="rm-sheet" data-section={open}>
+          <div className="rm-sheet" data-section={sheet}>
             {/* Tapping off the sheet closes it, but that is not a thing you
                 can see. The X is. */}
             <button type="button" className="rm-sheet-x" onClick={close} aria-label="Close">
@@ -172,8 +214,8 @@ export default function Scene({ chat, onOpenProject }) {
             </button>
 
             <div className="rm-sheet-scroll">
-              {open === "story" && <Story initialId={focusId} />}
-              {open === "statements" && <Statements initialId={focusId} />}
+              {sheet === "story" && <Story initialId={focusId} />}
+              {sheet === "statements" && <Statements initialId={focusId} />}
             </div>
           </div>
         </div>
@@ -183,273 +225,329 @@ export default function Scene({ chat, onOpenProject }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   Desktop — the room on its canvas.
+   The room — a miniature you can turn, on phone and desktop.
    ══════════════════════════════════════════════════════════════════════════ */
 
-function RoomCanvas({ openWith, onOpenProject, setNearHer, ask, showAward, settled }) {
+/* The turn is a film cut into stills, with the background cut away:
+   public/room/l (desktop) and public/room/s (phone), 00.webp to 38.webp.
+   Frame 0 faces her work; the last has turned round to the window, the
+   photographs and the letters. */
+const ROOM_FRAMES = 39;
+
+/* Where each thing is in the film, as [left, top, right, bottom] in percent
+   of the frame, at the start, middle and end of the turn. In between, the
+   spots are interpolated, so they travel with what they sit on. */
+const SPOTS = {
+  work0: [[56, 12, 73.5, 45], [63.5, 13, 76.5, 49], [70, 16, 78, 53]],
+  work1: [[75, 26, 86, 50], [77, 30, 86, 55], [78, 34, 83.5, 61]],
+  medal: [[68, 46, 74.5, 62], [72, 49, 77, 66], [74.5, 53, 78, 70]],
+  her: [[41, 40, 56, 85], [35, 39, 51, 85], [33, 37, 47, 82]],
+  letters: [[29.5, 40, 34.5, 55], [34.5, 37, 40, 53], [41, 36, 47, 49]],
+  music: [[21.5, 53.5, 25.5, 59.5], [25, 50.5, 29.5, 56], [30.5, 48, 35, 54]],
+  window: [[11, 13, 25.5, 65], [13, 11, 30, 60], [17.5, 8, 36, 55]],
+};
+/* The six polaroids on the string, by their centres. */
+const PHOTO_SPOTS = [
+  [[28.8, 30], [33.5, 28], [40, 26]],
+  [[32.6, 30.5], [38.3, 29.5], [45, 27.5]],
+  [[36.6, 30], [42.8, 29.5], [50, 28.5]],
+  [[40.5, 28], [47.5, 28.5], [55.3, 28]],
+  [[44.4, 26.5], [52.2, 26.5], [60.4, 26.5]],
+  [[47.9, 23], [56.5, 23.5], [65.2, 24.5]],
+].map((cs) =>
+  cs.map(([x, y], i) => {
+    const w = [3.6, 4, 4.6][i] / 2;
+    return [x - w, y - 5.5, x + w, y + 5.5];
+  })
+);
+
+/* You arrive facing her work, and turn round towards the window. */
+const TURN_REST = 0;
+
+/* On a phone the film is a little wider than the screen, and pans just
+   enough as it turns to keep the room in view. */
+const PAN_FROM = 7; // percent of the film off the left edge, at rest
+const PAN_TO = 12; //  …and fully turned
+
+
+function spotAt(keys, t) {
+  const k = Math.min(1.999, t * 2);
+  const seg = Math.floor(k);
+  const u = k - seg;
+  const a = keys[seg];
+  const b = keys[seg + 1];
+  return a.map((v, i) => v + (b[i] - v) * u);
+}
+
+/**
+ * The room, as a miniature. Drag sideways (or use the arrow keys) and it
+ * turns; everything on its walls can be tapped, and the spots travel with
+ * the things they sit on. She is the way into the conversation.
+ */
+function TurnRoom({ onOpenProject, showAward, ask, settled, show, isPhone }) {
+  const stage = useRef(null);
+  const film = useRef(null);
+  const canvas = useRef(null);
+  const reduced = usePrefersReducedMotion();
+  const set = isPhone ? "s" : "l";
+  const work = FEATURED.filter((p) => p.slug !== "muesli");
+
+  useEffect(() => {
+    const el = stage.current;
+    const box = film.current;
+    const cv = canvas.current;
+    if (!el || !box || !cv) return undefined;
+    const ctx = cv.getContext("2d");
+
+    // Load the first frame now and the rest behind it, in order.
+    const frames = new Array(ROOM_FRAMES).fill(null);
+    let alive = true;
+    const load = (i) =>
+      new Promise((res) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => {
+            if (!alive) return;
+            frames[i] = img;
+            res();
+          });
+        };
+        img.onerror = () => res();
+        img.src = `/room/${set}/${String(i).padStart(2, "0")}.webp`;
+      });
+
+    let t = 0;
+    let shown = -1;
+    const spots = [...box.querySelectorAll("[data-spot]")];
+
+    const size = () => {
+      const r = box.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(r.width * dpr);
+      cv.height = Math.round(r.height * dpr);
+      shown = -1;
+      draw();
+    };
+
+    const draw = () => {
+      const want = Math.round(t * (ROOM_FRAMES - 1));
+      // The nearest frame that has arrived, so a fast drag never shows a gap.
+      let i = want;
+      for (let d = 0; d < ROOM_FRAMES; d++) {
+        if (frames[want - d]) { i = want - d; break; }
+        if (frames[want + d]) { i = want + d; break; }
+      }
+      if (!frames[i] || i === shown) return;
+      shown = i;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(frames[i], 0, 0, cv.width, cv.height);
+    };
+
+    const apply = () => {
+      const ft = Math.round(t * (ROOM_FRAMES - 1)) / (ROOM_FRAMES - 1);
+      for (const s of spots) {
+        const key = s.dataset.spot;
+        const keys = key.startsWith("photo") ? PHOTO_SPOTS[+key.slice(5)] : SPOTS[key];
+        const [x0, y0, x1, y1] = spotAt(keys, ft);
+        s.style.left = `${x0}%`;
+        s.style.top = `${y0}%`;
+        s.style.width = `${x1 - x0}%`;
+        s.style.height = `${y1 - y0}%`;
+      }
+      const [wx0, wy0, wx1, wy1] = spotAt(SPOTS.window, ft);
+      box.style.setProperty("--wx", `${(wx0 + wx1) / 2}%`);
+      box.style.setProperty("--wy", `${(wy0 + wy1) / 2}%`);
+      box.style.setProperty("--pan", (PAN_FROM + (PAN_TO - PAN_FROM) * t).toFixed(2));
+      el.classList.toggle("is-round", t > 0.35);
+      draw();
+    };
+
+    const setT = (v) => {
+      t = Math.max(0, Math.min(1, v));
+      apply();
+    };
+
+    let raf = 0;
+    load(0).then(() => {
+      if (!alive) return;
+      size();
+      el.classList.add("is-ready");
+      // One slow turn on arrival, so it reads as something that turns.
+      if (reduced) setT(TURN_REST);
+      else {
+        const t0 = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / 1800);
+          setT(0.55 * (1 - k) ** 3);
+          if (k < 1) raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+      }
+      (async () => {
+        // Arrival needs the middle of the turn first.
+        const order = [...Array(ROOM_FRAMES).keys()].slice(1);
+        for (let i = 0; i < order.length; i += 6) {
+          await Promise.all(order.slice(i, i + 6).map(load));
+          if (!alive) return;
+          draw();
+        }
+      })();
+    });
+    setT(TURN_REST);
+
+    const ro = new ResizeObserver(size);
+    ro.observe(box);
+
+    let grab = null;
+    let dragged = false;
+    let speed = 0;
+    const span = () => el.getBoundingClientRect().width * (isPhone ? 1.1 : 0.7);
+    const down = (e) => {
+      cancelAnimationFrame(raf);
+      grab = { x: e.clientX, y: e.clientY, t, lastX: e.clientX, lastT: e.timeStamp };
+      dragged = false;
+      speed = 0;
+    };
+    const move = (e) => {
+      if (!grab) return;
+      const dx = e.clientX - grab.x;
+      if (!dragged) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - grab.y)) return;
+        dragged = true;
+        el.classList.add("is-turned");
+        el.setPointerCapture?.(e.pointerId);
+      }
+      setT(grab.t + dx / span());
+      const dt = Math.max(1, e.timeStamp - grab.lastT);
+      speed = (e.clientX - grab.lastX) / span() / dt;
+      grab.lastX = e.clientX;
+      grab.lastT = e.timeStamp;
+    };
+    const up = () => {
+      if (!grab) return;
+      grab = null;
+      // The click a mouse drag ends in arrives straight after this; a touch
+      // drag sends none. Forget the drag once that moment has passed.
+      setTimeout(() => {
+        dragged = false;
+      }, 0);
+      if (!dragged || reduced) return;
+      let last = performance.now();
+      const coast = (now) => {
+        const dt = now - last;
+        last = now;
+        speed *= 0.9 ** (dt / 16);
+        setT(t + speed * dt);
+        if (Math.abs(speed) > 0.00002 && t > 0 && t < 1) raf = requestAnimationFrame(coast);
+      };
+      raf = requestAnimationFrame(coast);
+    };
+    // A drag is not a tap on whatever it started over.
+    const swallow = (e) => {
+      if (!dragged) return;
+      dragged = false;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    const key = (e) => {
+      if (e.key === "ArrowLeft") setT(t - 0.1);
+      if (e.key === "ArrowRight") setT(t + 0.1);
+    };
+
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("click", swallow, true);
+    el.addEventListener("keydown", key);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("click", swallow, true);
+      el.removeEventListener("keydown", key);
+    };
+  }, [set, isPhone, reduced]);
+
   return (
-    <div className="rm-stage">
-      {/* Corner wall art, hung off the true corner of the room. */}
-      <img
-        className="rm-bracket"
-        src="/scene/bracket-flat.webp"
-        alt=""
-        decoding="async"
-        fetchPriority="high"
-      />
-
-      <div
-        className={`rm-canvas${settled ? "" : " is-arriving"}`}
-        style={{ "--cw": CANVAS_W, "--ch": CANVAS_H }}
-      >
-        {/* ── The shell of the room ─────────────────────────────────── */}
-        <div className="rm-backwall" />
-        <div className="rm-rake" />
-
-        {/* ── Teak doors onto the backyard ──────────────────────────── */}
-        <div className="rm-doors">
-          <div className="rm-door-glass">
-            {/* Two layers so the garden has depth and the wind reaches them at
-                different moments: the mass behind, a near frond in front. */}
-            <img className="rm-garden-far" src="/scene/garden.webp" alt="" decoding="async" />
-            <img className="rm-garden-near" src="/scene/leaves.webp" alt="" decoding="async" />
-          </div>
-          <div className="rm-door-mullion" />
-          <div className="rm-door-rail" />
-        </div>
-        <div className="rm-sill" />
-        <MusicBox />
-
-        {/* ── Her name, and the kolam, painted on the wall ──────────── */}
-        {/* The wall only has room for the first name, but the heading
-            still has to say who this is: the full name and role ride
-            along for screen readers and crawlers. */}
-        <h1 className="rm-name rm-settle" style={{ "--step": 0 }}>
+    <div className={`tr${settled ? "" : " is-arriving"}`}>
+      <header className="tr-head">
+        <KolamTurning />
+        <h1 className="tr-name">
           <span className="sr-only">Sanjana Venkat, AI Product Designer and Design Engineer</span>
           <span aria-hidden="true">{INTRO.name}</span>
         </h1>
-        <p className="rm-tagline">{INTRO.tagline}</p>
-        <p className="rm-creed">
-          meet people where they are and take them where they want to be. Both
-          users and stakeholders :)
-        </p>
+        <p className="tr-role">{INTRO.tagline}</p>
+        {!isPhone && (
+          <>
+            <p className="tr-creed">
+              Meet people where they are and take them where they want to be. Both users and
+              stakeholders :)
+            </p>
+            <div className="tr-foot">
+              <Utils className="pr-utils" />
+            </div>
+          </>
+        )}
+      </header>
 
-        <div className="rm-kolam rm-settle" style={{ "--step": 1 }}>
-          <KolamMark drawn={4} active={null} hovered={null} onHover={() => {}} />
-        </div>
-
-        {/* ── Two pieces of work hung on the wall ───────────────────── */}
-        <Monitor project={FEATURED[0]} onOpen={onOpenProject} />
-        <Frame project={FEATURED[1]} onOpen={onOpenProject} />
-
-        {/* ── The pin board ─────────────────────────────────────────── */}
-        <Board photos={BOARD_PHOTOS} onPhoto={(id) => openWith("story", id)} />
-        <Mailbox
-          letters={BOARD_LETTERS}
-          onLetter={(id) => openWith("statements", id)}
-        />
-
-        {/* ── The medal, framed ─────────────────────────────────────── */}
-        <Medal award={AWARD} onOpen={showAward} />
-
-        {/* ── Sanjana, at her desk ──────────────────────────────────── */}
-        <button
-          type="button"
-          className="rm-desk rm-settle"
-          style={{ "--step": 2 }}
-          aria-label="Ask me anything"
-          onMouseEnter={() => setNearHer(true)}
-          onMouseLeave={() => setNearHer(false)}
-          onFocus={() => setNearHer(true)}
-          onBlur={() => setNearHer(false)}
-          onClick={ask}
-        >
-          <Sanjana />
-        </button>
-
-        <Utils className="rm-utils" />
-
-        <a className="rm-hire" href="mailto:sanjanavnkt20@gmail.com">
-          Work with me
-        </a>
-      </div>
-    </div>
-  );
-}
-
-/* ── Sanjana at her desk ─────────────────────────────────────────────────
-   A ten-second loop: she types, reaches for the bottle and drinks, sets it
-   down, then picks up the book and reads.
-
-   Swapping between still drawings was the wrong tool — every change of pose
-   was a cut, and cutting between two images that differ across the whole
-   frame reads as a flicker or a shrug. This is one continuous take, so the
-   motion is actually motion.
-
-   The clip's background is composited onto the wall colour rather than being
-   made transparent — VP9 alpha does not survive Safari — and the CSS feathers
-   its edges into the wall, so the rectangle does not show. Reduced motion and
-   any browser that cannot play it get the poster frame instead. */
-function Sanjana() {
-  const reduced = usePrefersReducedMotion();
-  const film = useRef(null);
-
-  // Some browsers decline the autoplay attribute but allow a muted play()
-  // once the element is in the document.
-  useEffect(() => {
-    const el = film.current;
-    if (!el) return undefined;
-
-    const go = () => el.play?.().catch(() => {});
-    go();
-    el.addEventListener("canplay", go);
-
-    // If the browser declines to autoplay at all, the first thing the visitor
-    // touches starts it, so she is never frozen mid-sip.
-    const onFirstInput = () => go();
-    document.addEventListener("pointerdown", onFirstInput, { once: true });
-    document.addEventListener("keydown", onFirstInput, { once: true });
-
-    return () => {
-      el.removeEventListener("canplay", go);
-      document.removeEventListener("pointerdown", onFirstInput);
-      document.removeEventListener("keydown", onFirstInput);
-    };
-  }, [reduced]);
-
-  if (reduced) {
-    return <img className="rm-still" src="/scene/sanjana-poster.webp" alt="" decoding="async" />;
-  }
-
-  return (
-    <video
-      ref={film}
-      className="rm-film"
-      autoPlay
-      muted
-      loop
-      playsInline
-      preload="auto"
-      poster="/scene/sanjana-poster.webp"
-      aria-hidden="true"
-    >
-      <source src="/scene/sanjana.webm" type="video/webm" />
-      <source src="/scene/sanjana.mp4" type="video/mp4" />
-    </video>
-  );
-}
-
-/* ── The music box on the sill ──────────────────────────────────────────
-   A small teak box with a brass horn. Tapping it opens the player, which
-   sits on the sill beside it rather than over the room. */
-function MusicBox() {
-  const [open, setOpen] = useState(false);
-  const box = useRef(null);
-  const embed = SPOTIFY_URL ? spotifyEmbed(SPOTIFY_URL) : null;
-
-  // Clicking anywhere else in the room puts the player away. Clicks inside
-  // the Spotify frame never reach this document, so using it keeps it open.
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => {
-      if (!box.current?.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  if (!embed) return null;
-
-  return (
-    <div className="rm-music" ref={box}>
-      <button
-        type="button"
-        className={`rm-music-box${open ? " is-on" : ""}`}
-        aria-label={open ? "Close the music" : "Play something"}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+      <div
+        className="tr-stage"
+        ref={stage}
+        role="group"
+        aria-roledescription="room"
+        aria-label="The room. Drag sideways or use the arrow keys to turn it."
+        tabIndex={0}
       >
-        {/* Drawn rather than generated: at this size it is four rectangles,
-            and the generator kept returning either a 3D render with a cast
-            shadow or a featureless beige block. Flat front elevation, solid
-            fills, matching the bottle and the book on her desk. */}
-        <svg viewBox="0 0 120 84" aria-hidden="true">
-          {/* Body and inset panel */}
-          <rect x="4" y="12" width="112" height="58" rx="9" fill="#d9c6a4" />
-          <rect x="11" y="18" width="98" height="34" rx="5" fill="#c5ad84" />
-
-          {/* Base strip: three controls and the indicator */}
-          <rect x="11" y="55" width="98" height="10" rx="3" fill="#bab1a2" />
-          <circle cx="26" cy="60" r="2" fill="#8d8577" />
-          <circle cx="34" cy="60" r="2" fill="#8d8577" />
-          <circle cx="42" cy="60" r="2" fill="#8d8577" />
-          <circle cx="96" cy="60" r="2.4" fill="var(--brass)" />
-
-          {/* Feet */}
-          <rect x="20" y="70" width="12" height="4" rx="2" fill="#c0ad8e" />
-          <rect x="88" y="70" width="12" height="4" rx="2" fill="#c0ad8e" />
-        </svg>
-        <span className="rm-music-note" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      </button>
-
-      {open && (
-        <div className="rm-music-player">
-          <iframe
-            title="Music"
-            src={embed}
-            width="100%"
-            height="152"
-            frameBorder="0"
-            loading="lazy"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          />
+        <div className="tr-film" ref={film}>
+          <canvas ref={canvas} className="tr-canvas" aria-hidden="true" />
+          <RoomSpot id="her" label="Ask me anything" onClick={ask} />
+          {work.map((p, i) => (
+            <RoomSpot
+              key={p.slug}
+              id={`work${i}`}
+              label={p.name}
+              onClick={(e) => onOpenProject(p.slug, e.currentTarget.getBoundingClientRect())}
+            />
+          ))}
+          <RoomSpot id="medal" label="Hackathon 1st Place, Google DeepMind × UC Berkeley" onClick={showAward} />
+          {BOARD_PHOTOS.map((m, i) => (
+            <RoomSpot key={m.id} id={`photo${i}`} label={`${m.year}: ${m.title}`} onClick={show("photo", m.id)} />
+          ))}
+          <RoomSpot id="letters" label="Letters" onClick={show("letters", null)} />
+          <RoomSpot id="music" label="My toolkit" onClick={show("toolkit")} />
         </div>
+      </div>
+
+      {isPhone && (
+        <footer className="pr-foot">
+          <Utils className="pr-utils" />
+        </footer>
       )}
     </div>
   );
 }
 
-/* ── The medal ───────────────────────────────────────────────────────────
-   First place, mounted in a small gilt shadow box and hung like the rest of
-   the work: same hook, same cord, same swing, same caption. Drawn flat, in
-   the room's own brass and wood, like the music box. */
-function MedalArt() {
-  // Inlined rather than an <img>, so the numeral gets the room's display face
-  // and the glint can be animated from room.css.
-  return <span className="rm-medal-art" dangerouslySetInnerHTML={{ __html: medalSvg }} />;
-}
-
-function Medal({ award, onOpen }) {
-  return (
-    <button
-      type="button"
-      className="rm-award"
-      aria-label={`${award.title} at the ${award.event}: ${award.project}`}
-      onClick={onOpen}
-    >
-      <span className="rm-award-swing">
-        <span className="rm-award-nail" />
-        <MedalArt />
-      </span>
-      {/* Said the way the mailbox says "Letters": quiet until you reach for it. */}
-      <span className="rm-award-cap">
-        <span className="rm-award-who">
-          <span className="is-rest">{award.place} place</span>
-          <span className="is-named">{award.project}</span>
-        </span>
-        <span className="rm-award-role">{award.event}</span>
-      </span>
+/** One thing in the room you can tap, with a dot and, on hover, its name. */
+function RoomSpot({ id, label, onClick, href }) {
+  const inner = (
+    <>
+      <i className="tr-dot" aria-hidden="true" />
+      <span className="tr-tag" aria-hidden="true">{label}</span>
+    </>
+  );
+  return href ? (
+    <a className="tr-spot" data-spot={id} href={href} target="_blank" rel="noreferrer" aria-label={label}>
+      {inner}
+    </a>
+  ) : (
+    <button type="button" className="tr-spot" data-spot={id} aria-label={label} onClick={onClick}>
+      {inner}
     </button>
   );
 }
@@ -457,9 +555,9 @@ function Medal({ award, onOpen }) {
 /* ── Mindspace, opened from the medal ────────────────────────────────────
    The same cream sheet the story opens on: the demo in a thin brass frame on
    the left, the short version and the way to everything else on the right. */
-function AwardSheet({ award, onClose }) {
+function AwardSheet({ award, onClose, leaving }) {
   return (
-    <div className="rm-layer is-award">
+    <div className={`rm-layer is-award${leaving ? " is-leaving" : ""}`}>
       <button type="button" className="rm-scrim" aria-label="Close" onClick={onClose} />
       <div className="rm-sheet" data-section="award" role="dialog" aria-label={award.project}>
         <button type="button" className="rm-sheet-x" onClick={onClose} aria-label="Close">
@@ -511,410 +609,524 @@ function AwardSheet({ award, onClose }) {
   );
 }
 
-/* ── The largest piece of work, shown the way it gets shown: on a screen ─── */
-function Monitor({ project, onOpen }) {
+function Utils({ className, style }) {
+  const links = [
+    ["Resume", "/SanjanaVenkat_Design-Engineer_Resume1.pdf", <path key="r" d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" />],
+    ["GitHub", "https://github.com/sanjana-venkat", <path key="g" d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />],
+    ["LinkedIn", "https://www.linkedin.com/in/sanjana-venkat/", <path key="l" d="M4 4h16v16H4zM8 10v6M8 7.5v.5M12 16v-6M12 13c0-1.7 1-3 2.5-3S17 11 17 13v3" />],
+    ["Email", "mailto:sanjanavnkt20@gmail.com", <path key="e" d="M3 6h18v12H3zM3 7l9 6 9-6" />],
+  ];
   return (
-    <button
-      type="button"
-      className="rm-monitor"
-      aria-label={`Open ${project.name}`}
-      onClick={(e) =>
-        onOpen(project.slug, e.currentTarget.querySelector("img")?.getBoundingClientRect())
-      }
-    >
-      <span className="rm-hook" />
-      <span className="rm-cord" />
-      <span className="rm-monitor-bezel">
-        <img src={project.image} alt="" decoding="async" fetchPriority="high" />
-        <span className="rm-art-cap">
-          <span className="rm-art-who">{project.name}</span>
-          <span className="rm-art-copy">{project.blurb}</span>
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/* ── A framed piece hung under the monitor ───────────────────────────────── */
-function Frame({ project, onOpen }) {
-  return (
-    <button
-      type="button"
-      className="rm-frame"
-      aria-label={`Open ${project.name}`}
-      onClick={(e) =>
-        onOpen(project.slug, e.currentTarget.querySelector("img")?.getBoundingClientRect())
-      }
-    >
-      <span className="rm-hook" />
-      <span className="rm-cord" />
-      <span className="rm-frame-body">
-        <img src={project.image} alt="" decoding="async" fetchPriority="high" />
-        <span className="rm-art-cap">
-          <span className="rm-art-who">{project.name}</span>
-          <span className="rm-art-copy">{project.blurb}</span>
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/* ── The pin board ───────────────────────────────────────────────────────
-   Photographs only, and captioned. A board holding photographs and letters
-   together read as one undifferentiated grid — you could not tell there were
-   letters on it at all. */
-function Board({ photos, onPhoto }) {
-  return (
-    <div className="rm-board">
-      <div className="rm-board-inner">
-        {photos.map((m, i) => (
-          <button
-            key={m.id}
-            type="button"
-            className="rm-polaroid"
-            style={{ "--tilt": `${[-2.4, 1.8, -1.2, 2.6, -0.8, 1.4][i % 6]}deg` }}
-            aria-label={`Open the story around ${m.year}`}
-            onClick={() => onPhoto(m.id)}
-          >
-            <span className="rm-tack" />
-            <img src={m.image} alt="" decoding="async" />
-            <span className="rm-polaroid-cap">{m.year}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ── The mailbox ─────────────────────────────────────────────────────────
-   A box on the wall with the letters standing in it. Hovering lifts one out,
-   which is the affordance the pinned postcards never had. */
-function Mailbox({ letters, onLetter }) {
-  const [hovered, setHovered] = useState(null);
-  const named = letters.find((s) => s.id === hovered);
-
-  return (
-    <div className="rm-mail">
-      <div className="rm-mail-letters">
-        {letters.map((s, i) => (
-          <button
-            key={s.id}
-            type="button"
-            className="rm-envelope"
-            style={{
-              "--tilt": `${[-21, -8, 7, 20][i % 4]}deg`,
-              "--dx": `${[-0.52, -0.18, 0.18, 0.52][i % 4]}cqw`,
-            }}
-            aria-label={`Read what ${s.attr} wrote`}
-            onMouseEnter={() => setHovered(s.id)}
-            onMouseLeave={() => setHovered(null)}
-            onFocus={() => setHovered(s.id)}
-            onBlur={() => setHovered(null)}
-            onClick={() => onLetter(s.id)}
-          />
-        ))}
-      </div>
-
-      <span className="rm-mail-box">
-        <span className="rm-mail-slot" />
-      </span>
-
-      <p className={`rm-mail-cap${named ? " is-named" : ""}`}>
-        {named ? (
-          <>
-            <span className="rm-mail-who">{named.attr}</span>
-            <span className="rm-mail-role">{named.role}</span>
-          </>
-        ) : (
-          "Letters"
-        )}
-      </p>
-    </div>
-  );
-}
-
-/* ── The shade ─────────────────────────────────────────────────────────────
-   It rests along the bottom of the room with its hem showing, like a blind
-   wound down. Pull the hem up — click it, or drag it — and the cloth rises
-   over the room with the conversation on it. Pulling it back down closes. */
-/* Where the shade sits in each state. Driven from here rather than from a
-   class, because the cascade would not let the down value override the base
-   transform and it was not worth another hour to find out why. */
-const SHADE_Y = {
-  up: "translateY(-100%)",
-  peek: "translateY(calc(-100% + 22px))",
-  down: "translateY(0)",
-};
-
-function Shade({ state, children, onPull, onDrop }) {
-  const drag = useRef(null);
-  const handled = useRef(false);
-  const toggle = () => (state === "down" ? onDrop() : onPull());
-
-  const start = (e) => {
-    drag.current = { y: e.clientY, moved: false };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-
-  const move = (e) => {
-    const d = drag.current;
-    if (!d) return;
-    const dy = d.y - e.clientY;
-    if (!d.moved && Math.abs(dy) > 26) {
-      d.moved = true;
-      if (dy > 0) onPull();
-      else onDrop();
-    }
-  };
-
-  const end = (e) => {
-    const d = drag.current;
-    drag.current = null;
-    // A tap with no drag toggles it. Flagged so the click that follows the
-    // pointer sequence does not toggle it straight back.
-    if (d && !d.moved) {
-      handled.current = true;
-      toggle();
-    }
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-  };
-
-  // Keyboard activation and any click that arrives without pointer events.
-  const onClick = () => {
-    if (handled.current) {
-      handled.current = false;
-      return;
-    }
-    toggle();
-  };
-
-  return (
-    <div className={`rm-shade is-${state}`} style={{ transform: SHADE_Y[state] }}>
-      <div className="rm-cloth" aria-hidden={state !== "down"}>
-        <div className="rm-cloth-content">{children}</div>
-      </div>
-
-      {/* After the cloth, not before it: the cloth is inset:0 and would
-          otherwise cover the hem and swallow every click meant for it. */}
-      <button
-        type="button"
-        className="rm-hem"
-        aria-label={state === "down" ? "Close the conversation" : "Ask me something"}
-        aria-expanded={state === "down"}
-        onPointerDown={start}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={() => (drag.current = null)}
-        onClick={onClick}
-      >
-        <span className="rm-hem-grip" />
-      </button>
-    </div>
-  );
-}
-
-function Utils({ className }) {
-  return (
-    <nav className={className} aria-label="Elsewhere">
-      <a href="/SanjanaVenkat_Design-Engineer_Resume1.pdf" target="_blank" rel="noreferrer">
-        Resume
-      </a>
-      <a href="https://github.com/sanjana-venkat" target="_blank" rel="noreferrer">
-        GitHub
-      </a>
-      <a href="https://www.linkedin.com/in/sanjana-venkat/" target="_blank" rel="noreferrer">
-        LinkedIn
-      </a>
+    <nav className={className} style={style} aria-label="Elsewhere">
+      {links.map(([label, href, icon]) => (
+        <a key={label} href={href} {...(href.startsWith("http") || href.endsWith(".pdf") ? { target: "_blank", rel: "noreferrer" } : {})}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>
+          {label}
+        </a>
+      ))}
     </nav>
   );
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   Phone — the same room, read top to bottom. A document, not a shrunk canvas.
-   ══════════════════════════════════════════════════════════════════════════ */
+/* ── Her kolam, turning ─────────────────────────────────────────────────── */
+function KolamTurning() {
+  return (
+    <div className="pr-kolam" aria-hidden="true">
+      <div className="pr-turn">
+        <KolamMark drawn={4} active={null} hovered={null} onHover={() => {}} />
+      </div>
+    </div>
+  );
+}
 
-/**
- * The phone is a walk along the wall.
- *
- * You start in the room — her name, the kolam, and her working. Scrolling
- * moves you along: the framed work, then the photographs on their string,
- * then the letters. Nothing opens as a modal; everything opens in place,
- * because a modal on a phone throws away the place you were standing.
- *
- * The conversation is the one exception, and she is not the one who starts
- * it — the bracket in the corner is. It shakes now and then, and tapping it
- * draws a panel across from the right.
- */
-function RoomColumn({ onOpenProject, ask, showAward }) {
-  const [story, setStory] = useState(STORY_MOMENTS[0].id);
-  const [letter, setLetter] = useState(null);
-  const reel = useRef(null);
+/* ── Something from the room, at the size of the screen ───────────────────
+   It opens out of the thing you tapped — the screen is clipped to that
+   object's rectangle and the clip opens to the edges — and closes back into
+   it. The back button closes it too. */
+function Focus({ focus, onClose, onOpenProject }) {
+  const sheet = useRef(null);
+  const scrim = useRef(null);
+  const reduced = usePrefersReducedMotion();
+  const closing = useRef(false);
+  // Text-only things rise from the bottom as a sheet; photos and projects
+  // still open out of the thing you tapped.
+  const isSheet = focus.kind === "toolkit" || focus.kind === "letters";
 
-  const moment = STORY_MOMENTS.find((m) => m.id === story) || null;
+  const from = useCallback(() => {
+    const r = focus.rect;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return `inset(${r.top}px ${w - r.right}px ${h - r.bottom}px ${r.left}px round 6px)`;
+  }, [focus.rect]);
+
+  useLayoutEffect(() => {
+    if (reduced) return;
+    if (isSheet) {
+      sheet.current?.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], {
+        duration: 420,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      });
+      scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      return;
+    }
+    sheet.current?.animate(
+      [{ clipPath: from() }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }],
+      { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }, [from, reduced, isSheet]);
+
+  const shut = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    const done = () => onClose();
+    if (reduced || !sheet.current) return done();
+    if (isSheet) {
+      scrim.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" });
+      const a = sheet.current.animate([{ transform: "translateY(0)" }, { transform: "translateY(100%)" }], {
+        duration: 280,
+        easing: "cubic-bezier(0.4, 0, 1, 1)",
+        fill: "forwards",
+      });
+      a.onfinish = done;
+      return;
+    }
+    const a = sheet.current.animate(
+      [{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: from() }],
+      { duration: 300, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+    );
+    a.onfinish = done;
+  }, [from, onClose, reduced, isSheet]);
+
+  // Its own history entry, so back closes it instead of leaving the site.
+  useEffect(() => {
+    window.history.pushState({ ...(window.history.state || {}), focus: true }, "");
+    const pop = () => {
+      if (!window.history.state?.focus) shut();
+    };
+    window.addEventListener("popstate", pop);
+    const onKey = (e) => e.key === "Escape" && window.history.back();
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("popstate", pop);
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [shut]);
+
+  const back = () => {
+    if (window.history.state?.focus) window.history.back();
+    else shut();
+  };
 
   return (
-    <div className="rc">
-      {/* ── The room ─────────────────────────────────────────────────── */}
-      <header className="rc-hero">
-        <h1 className="rc-name">
-          <span className="sr-only">Sanjana Venkat, AI Product Designer and Design Engineer</span>
-          <span aria-hidden="true">{INTRO.name}</span>
-        </h1>
-        <p className="rc-tagline">{INTRO.tagline}</p>
-        <p className="rc-creed">
-          meet people where they are and take them where they want to be. Both
-          users and stakeholders :)
-        </p>
+    <>
+    {isSheet && <button type="button" ref={scrim} className="pr-sheet-scrim" aria-label="Close" tabIndex={-1} onClick={back} />}
+    <div className={`pr-focus is-${focus.kind}${isSheet ? " is-sheet" : ""}`} ref={sheet} role="dialog" aria-modal="true">
+      <button type="button" className="pr-focus-x" onClick={back} aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
 
-        <div className="rc-kolam">
-          <KolamMark drawn={4} active={null} hovered={null} onHover={() => {}} />
-        </div>
+      {focus.kind === "photo" && <Lights startId={focus.id} />}
 
-        <div className="rc-girl">
-          <Sanjana />
-        </div>
-
-        <span className="rc-cue" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" />
-          </svg>
-        </span>
-      </header>
-
-      {/* ── The work, framed on the wall ─────────────────────────────── */}
-      <section className="rc-sec">
-        <h2 className="rc-h2">Selected work</h2>
-        <div className="rc-frames">
-          {FEATURED.filter((p) => p.slug !== "muesli").map((p, i) => (
-            <button
-              key={p.slug}
-              type="button"
-              className="rc-hang"
-              style={{ "--tilt": `${i % 2 ? 1.2 : -1.4}deg`, "--cord": `${18 + (i % 2) * 10}px` }}
-              onClick={(e) => onOpenProject(p.slug, e.currentTarget.getBoundingClientRect())}
-            >
-              <span className="rc-cord" aria-hidden="true" />
-              <span className="rc-hang-body">
-                <img src={p.image} alt="" loading="lazy" decoding="async" />
-              </span>
-              <span className="rc-hang-cap">{p.name}</span>
-            </button>
+      {focus.kind === "letters" && (
+        <div className="pr-letters">
+          <h2 className="pr-focus-h">What people said</h2>
+          {STATEMENTS.map((st) => (
+            <figure key={st.id} className="pr-letter">
+              <blockquote>{st.text}</blockquote>
+              <figcaption>
+                <span>{st.attr}</span>
+                {st.role}
+              </figcaption>
+            </figure>
           ))}
         </div>
-      </section>
+      )}
 
-      {/* ── The medal ─────────────────────────────────────────────────── */}
-      <section className="rc-sec">
-        <h2 className="rc-h2">On the wall</h2>
-        <button type="button" className="rc-award" onClick={showAward}>
-          <span className="rc-award-frame" aria-hidden="true">
-            <MedalArt />
-          </span>
-          <span className="rc-award-body">
-            <span className="rc-award-who">{AWARD.project}</span>
-            <span className="aw-where">
-              <span>{AWARD.title}</span>
-              <span className="aw-region">{AWARD.event}</span>
-            </span>
-            <span className="rc-award-copy">{AWARD.hook}</span>
-            <span className="rc-award-go">Demo, deck and repo →</span>
-          </span>
-        </button>
-      </section>
-
-      {/* ── The photographs, on their string ─────────────────────────── */}
-      <section className="rc-sec">
-        <h2 className="rc-h2">The story so far</h2>
-
-        <div className="rc-string" ref={reel}>
-          <div className="rc-track">
-          <span className="rc-wire" aria-hidden="true" />
-          {STORY_MOMENTS.map((m, i) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`rc-peg${m.id === story ? " is-on" : ""}`}
-              style={{ "--tilt": `${[-3.2, 2.4, -1.8, 3, -2.2, 1.6][i % 6]}deg` }}
-              aria-pressed={m.id === story}
-              onClick={() => setStory(m.id)}
-            >
-              <span className="rc-clip" aria-hidden="true" />
-              <span className="rc-peg-img">
-                <img src={m.image} alt="" loading="lazy" decoding="async" />
-              </span>
-              <span className="rc-peg-cap">{m.year}</span>
-            </button>
+      {focus.kind === "toolkit" && (
+        <div className="pr-toolkit">
+          <h2 className="pr-focus-h">My toolkit</h2>
+          {[TOOLKIT.then, TOOLKIT.now].map((g) => (
+            <div key={g.label} className="pr-tools">
+              <p className="pr-tools-label">{g.label}</p>
+              <ul>
+                {g.items.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
           ))}
-          </div>
+          {TOOLKIT.lines.map((l) => (
+            <p key={l} className="pr-toolkit-p">
+              {l}
+            </p>
+          ))}
         </div>
+      )}
 
-        {/* What that photograph was, in place rather than over the page. */}
-        <div className={`rc-told${moment ? " is-on" : ""}`} aria-live="polite">
-          {moment && (
-            <>
-              <p className="rc-told-year">{moment.year}</p>
-              <h3 className="rc-told-title">{moment.title}</h3>
-              <p className="rc-told-copy">{moment.copy}</p>
-            </>
-          )}
-        </div>
-      </section>
-
-      {/* ── The letters ──────────────────────────────────────────────── */}
-      <section className="rc-sec">
-        <h2 className="rc-h2">What people said</h2>
-        <div className="rc-post">
-          {STATEMENTS.slice(0, 5).map((s2, i) => {
-            const on = s2.id === letter;
-            return (
-              <div
-                key={s2.id}
-                className={`rc-note${on ? " is-on" : ""}`}
-                style={{ "--tilt": `${[1.4, -1.6, 1, -1.2, 0.8][i % 5]}deg` }}
+      {focus.kind === "projects" && (
+        <div className="pr-projects">
+          <h2 className="pr-focus-h">Projects</h2>
+          <div className="pr-proj-feature">
+            {FEATURED.filter((p) => p.slug !== "muesli").map((p) => (
+              <button
+                key={p.slug}
+                type="button"
+                className="pr-proj"
+                onClick={(e) => {
+                  onOpenProject(p.slug, e.currentTarget.querySelector("img")?.getBoundingClientRect());
+                  onClose();
+                }}
               >
+                <img src={p.image} alt="" decoding="async" />
+                <span className="pr-proj-name">{p.name}</span>
+                {p.blurb && <span className="pr-proj-blurb">{p.blurb}</span>}
+              </button>
+            ))}
+          </div>
+          <ul className="pr-proj-more">
+            {MORE_WORK.map((p) => (
+              <li key={p.slug}>
                 <button
                   type="button"
-                  className="rc-note-head"
-                  aria-expanded={on}
-                  onClick={() => setLetter((v) => (v === s2.id ? null : s2.id))}
+                  onClick={() => {
+                    onOpenProject(p.slug);
+                    onClose();
+                  }}
                 >
-                  <span className="rc-stamp" aria-hidden="true" />
-                  <span className="rc-note-name">{s2.attr}</span>
-                  <span className="rc-note-role">{s2.role}</span>
+                  {p.name}
+                  <span aria-hidden="true">→</span>
                 </button>
-
-                <div className="rc-note-body">
-                  <div className="rc-note-inner">
-                    <p>{s2.text}</p>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
+      )}
+    </div>
+    </>
+  );
+}
 
-      <a className="rc-hire" href="mailto:sanjanavnkt20@gmail.com">
-        Work with me
-      </a>
+/* ── The photographs, on a string of lights ───────────────────────────────
+   One photograph at a time, pegged on a wire strung with a bulb for every
+   moment. Swipe, or use the arrows: the one you are on swings off the wire
+   and the next swings on, its bulb lights, and the words follow it in. */
+function Lights({ startId }) {
+  const start = Math.max(0, STORY_MOMENTS.findIndex((m) => m.id === startId));
+  const [at, setAt] = useState({ i: start, dir: 0 });
+  const grab = useRef(null);
+  const count = STORY_MOMENTS.length;
+  const m = STORY_MOMENTS[at.i];
 
-      <Utils className="rc-utils" />
+  const go = useCallback(
+    (dir) =>
+      setAt((cur) => {
+        const i = cur.i + dir;
+        return i < 0 || i >= count ? cur : { i, dir };
+      }),
+    [count]
+  );
 
-      {/* ── The bracket, which is how you start a conversation ───────── */}
-      <button type="button" className="rc-elephant" aria-label="Ask me anything" onClick={ask}>
-        <img src="/scene/bracket-flat.webp" alt="" decoding="async" />
-      </button>
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "ArrowLeft") go(-1);
+      if (e.key === "ArrowRight") go(1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go]);
+
+  // Warm the next and previous photographs so the swing never waits.
+  useEffect(() => {
+    [at.i - 1, at.i + 1].forEach((i) => {
+      if (STORY_MOMENTS[i]) new Image().src = STORY_MOMENTS[i].image;
+    });
+  }, [at.i]);
+
+  return (
+    <div
+      className="pr-lights"
+      onPointerDown={(e) => (grab.current = { x: e.clientX, y: e.clientY })}
+      onPointerUp={(e) => {
+        const g = grab.current;
+        grab.current = null;
+        if (!g) return;
+        const dx = e.clientX - g.x;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - g.y)) go(dx < 0 ? 1 : -1);
+      }}
+    >
+      <h2 className="pr-focus-h pr-lights-h">The story so far</h2>
+
+      {/* The wire: a bulb for every moment, lit up to where you are. */}
+      <div className="pr-wire" aria-hidden="true">
+        {STORY_MOMENTS.map((x, i) => (
+          <i
+            key={x.id}
+            className={`${i <= at.i ? "is-lit" : ""}${i === at.i ? " is-now" : ""}`}
+            style={{ "--y": `${Math.sin((i / (count - 1)) * Math.PI) * 18}px` }}
+          />
+        ))}
+      </div>
+
+      <figure
+        key={m.id}
+        className={`pr-light${at.dir > 0 ? " from-right" : at.dir < 0 ? " from-left" : ""}`}
+        style={{ "--tilt": `${[-2.5, 2, -1.5, 2.5][at.i % 4]}deg` }}
+        aria-live="polite"
+      >
+        <span className="pr-peg" aria-hidden="true" />
+        <span className="pr-polaroid">
+          <img src={m.image} alt="" decoding="async" draggable="false" />
+        </span>
+        <figcaption className="pr-focus-copy">
+          <span className="pr-focus-year">{m.year}</span>
+          <span className="pr-focus-title">{m.title}</span>
+          <span className="pr-focus-p">{m.copy}</span>
+        </figcaption>
+      </figure>
+
+      <div className="pr-lights-nav">
+        <button type="button" onClick={() => go(-1)} disabled={at.i === 0} aria-label="Earlier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <span className="pr-lights-count">
+          {at.i + 1} of {count}
+        </span>
+        <button type="button" onClick={() => go(1)} disabled={at.i === count - 1} aria-label="Later">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   The floor plan — the same house, from above.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** Explore the room, or see it as a plan. Top right, on every size. */
+function ViewToggle({ view, onChange }) {
+  return (
+    <div className="vt" role="radiogroup" aria-label="View">
+      {[
+        ["3d", "3D"],
+        ["2d", "2D"],
+      ].map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="radio"
+          aria-checked={view === id}
+          className={view === id ? "is-on" : ""}
+          onClick={() => {
+            onChange(id);
+            window.scrollTo({ top: 0 });
+          }}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
 
 /**
- * The conversation, drawn across from the right.
- *
- * It does not scroll. The answer sits in the space it is given and the
- * questions sit under it, so the panel is always exactly one screen.
+ * The questions you can ask her, drifting slowly along the bottom of the
+ * screen. Swipe or scroll them and they wait for you; tap one and the
+ * conversation opens with it asked.
  */
-function MobileChat({ open, chat, onClose }) {
+function AskStrip({ questions, onPick, hidden }) {
+  const strip = useRef(null);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    const el = strip.current;
+    if (!el || reduced) return undefined;
+    let raf = 0;
+    let last = performance.now();
+    let hold = 0;
+    let pos = el.scrollLeft;
+    const tick = (now) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const half = el.scrollWidth / 2;
+      if (now < hold) {
+        pos = el.scrollLeft;
+      } else if (half > 0) {
+        pos += dt * 0.035;
+        if (pos >= half) pos -= half;
+        el.scrollLeft = pos;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const wait = () => {
+      hold = performance.now() + 2500;
+    };
+    const stop = () => {
+      hold = Infinity;
+    };
+    el.addEventListener("pointerdown", wait);
+    el.addEventListener("touchstart", wait, { passive: true });
+    el.addEventListener("wheel", wait, { passive: true });
+    el.addEventListener("mouseenter", stop);
+    el.addEventListener("mouseleave", wait);
+    el.addEventListener("focusin", stop);
+    el.addEventListener("focusout", wait);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointerdown", wait);
+      el.removeEventListener("touchstart", wait);
+      el.removeEventListener("wheel", wait);
+      el.removeEventListener("mouseenter", stop);
+      el.removeEventListener("mouseleave", wait);
+      el.removeEventListener("focusin", stop);
+      el.removeEventListener("focusout", wait);
+    };
+  }, [reduced]);
+
+  const n = questions.length;
+  return (
+    <div
+      className={`ask-strip${hidden ? " is-hidden" : ""}`}
+      ref={strip}
+      role="group"
+      aria-label="Questions you can ask me"
+    >
+      {/* Twice over, so the drift wraps round without a seam. */}
+      {[...questions, ...questions].map((q, i) => (
+        <button
+          key={i}
+          type="button"
+          className="ask-pill"
+          tabIndex={i < n ? 0 : -1}
+          aria-hidden={i >= n || undefined}
+          onClick={() => onPick(q)}
+        >
+          {q}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The room, laid flat, for anyone who would rather scroll than turn it: her
+ * at her desk, then the wall she faces (the work and the medal), then the
+ * wall on her left (the photographs, the window and its radio, the letters).
+ */
+function FlatRoom({ onOpenProject, showAward, ask, show, settled }) {
+  const work = FEATURED.filter((p) => p.slug !== "muesli");
+
+  return (
+    <div className={`tr fl${settled ? "" : " is-arriving"}`}>
+      <header className="tr-head">
+        <KolamTurning />
+        <h1 className="tr-name">
+          <span className="sr-only">Sanjana Venkat, AI Product Designer and Design Engineer</span>
+          <span aria-hidden="true">{INTRO.name}</span>
+        </h1>
+        <p className="tr-role">{INTRO.tagline}</p>
+      </header>
+
+      <button type="button" className="fl-her" onClick={ask} aria-label="Ask me anything">
+        <img src="/scene/sanjana-floor-poster.webp" alt="" decoding="async" />
+      </button>
+
+      {/* ── The wall she faces ───────────────────────────────────────── */}
+      <section className="fl-wall" aria-labelledby="fl-work">
+        <h2 className="fl-h" id="fl-work">Work</h2>
+        <div className="fl-frames">
+          {work.map((p) => (
+            <button
+              key={p.slug}
+              type="button"
+              className="fl-frame"
+              onClick={(e) =>
+                onOpenProject(p.slug, e.currentTarget.querySelector("img")?.getBoundingClientRect())
+              }
+            >
+              <span className="fl-frame-art">
+                <img src={p.image} alt="" decoding="async" />
+              </span>
+              <span className="fl-cap">{p.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="fl-row">
+          <button type="button" className="fl-medal" onClick={showAward}>
+            <span className="fl-medal-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: medalSvg }} />
+            <span>
+              <span className="fl-cap">{AWARD.title}</span>
+              <span className="fl-sub">{AWARD.event}</span>
+            </span>
+          </button>
+          <button type="button" className="fl-more" onClick={show("projects", null)}>
+            All {work.length + MORE_WORK.length} projects
+          </button>
+        </div>
+        <span className="fl-skirting" aria-hidden="true" />
+      </section>
+
+      {/* ── The wall on her left ─────────────────────────────────────── */}
+      <section className="fl-wall" aria-labelledby="fl-life">
+        <h2 className="fl-h" id="fl-life">Life</h2>
+        <div className="fl-string">
+          <span className="fl-cord" aria-hidden="true" />
+          {BOARD_PHOTOS.map((m, i) => (
+            <button
+              key={m.id}
+              type="button"
+              className="fl-photo"
+              style={{ "--tilt": `${[-4, 3, -2, 4, -3, 2][i % 6]}deg` }}
+              aria-label={`${m.year}: ${m.title}`}
+              onClick={show("photo", m.id)}
+            >
+              <span className="fl-peg" aria-hidden="true" />
+              <img src={m.image} alt="" decoding="async" />
+              <span className="fl-year">{m.year}</span>
+            </button>
+          ))}
+        </div>
+        <div className="fl-row">
+          <button type="button" className="fl-post" onClick={show("letters", null)}>
+            <span className="fl-post-art" aria-hidden="true">
+              {[
+                [-13, -20],
+                [-3, -7],
+                [5, 6],
+                [14, 19],
+              ].map(([tilt, dx]) => (
+                <i key={dx} className="fl-slip" style={{ "--tilt": `${tilt}deg`, "--dx": `${dx}px` }} />
+              ))}
+              <span className="fl-box">
+                <span className="fl-slot" />
+              </span>
+            </span>
+            <span className="fl-post-cap">Letters</span>
+            <span className="fl-post-sub">From people I've worked with</span>
+          </button>
+        </div>
+        <span className="fl-skirting" aria-hidden="true" />
+      </section>
+
+      <footer className="pr-foot">
+        <Utils className="pr-utils" />
+      </footer>
+    </div>
+  );
+}
+
+/**
+ * The conversation, drawn across from the right as a message thread. On a
+ * phone it takes the screen; on a desktop it is a panel over the room, which
+ * dims behind it.
+ */
+function ChatPanel({ open, chat, first, onClose, variant }) {
   useEffect(() => {
     if (!open) return undefined;
     const prev = document.body.style.overflow;
@@ -925,97 +1137,10 @@ function MobileChat({ open, chat, onClose }) {
   }, [open]);
 
   return (
-    <div className={`rc-chat${open ? " is-on" : ""}`} aria-hidden={!open}>
-      <div className="rc-chat-sheet">
-        <div className="rc-chat-head">
-          <h2 className="rc-chat-title">Ask me something</h2>
-          <button type="button" className="rc-chat-x" onClick={onClose} aria-label="Close">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="rc-chat-answer">
-          {chat.thinking ? (
-            <div className="rc-chat-typing" aria-label="Thinking">
-              <i />
-              <i />
-              <i />
-            </div>
-          ) : (
-            <p>{chat.answer}</p>
-          )}
-        </div>
-
-        <div className="rc-chat-pills">
-          {chat.questions.map((q) => (
-            <button
-              key={q}
-              type="button"
-              className={`rc-chat-pill${q === chat.active ? " is-on" : ""}`}
-              aria-pressed={q === chat.active}
-              onClick={() => chat.onAsk(q)}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   The conversation, on the cloth.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-function DeskChat({ chat }) {
-  return (
-    <div className="rm-talk">
-      <h2 className="rm-talk-title">Ask me something</h2>
-
-      <div className="rm-talk-thread">
-        {chat.thinking ? (
-          <div className="rm-talk-typing" aria-label="Thinking">
-            <i />
-            <i />
-            <i />
-          </div>
-        ) : (
-          <>
-            <p className="rm-talk-reply">{chat.answer}</p>
-
-            {/* Where each answer leads. These were dropped in the rewrite,
-                which is what made the model-design answer look truncated. */}
-            {chat.links?.length > 0 && (
-              <ul className="rm-talk-links">
-                {chat.links.map((link) => (
-                  <li key={link.label}>
-                    <button type="button" onClick={link.onSelect}>
-                      {link.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* What else you could ask, under the rule. */}
-      <div className="rm-talk-pills">
-        {chat.questions.map((q) => (
-          <button
-            key={q}
-            type="button"
-            className={`rm-talk-pill${q === chat.active ? " is-on" : ""}`}
-            aria-pressed={q === chat.active}
-            onClick={() => chat.onAsk(q)}
-          >
-            {q}
-          </button>
-        ))}
+    <div className={`rc-chat is-${variant}${open ? " is-on" : ""}`} aria-hidden={!open}>
+      <button type="button" className="rc-chat-scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
+      <div className="rc-chat-sheet" role="dialog" aria-label="Ask me anything">
+        {open && <Conversation chat={chat} first={first} variant={variant} onClose={onClose} />}
       </div>
     </div>
   );

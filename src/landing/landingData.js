@@ -23,7 +23,7 @@ export const SECTIONS = [
 export const FEATURED = [
   {
     slug: "ai-personalization",
-    name: "Intent-based recommendations",
+    name: "JP Morgan Chase",
     short: "Intent-based",
     blurb: "Product Design Lead · JPMC",
     image: "/legacy/intent/01-ULRP0FZksJHUAfiiIvrdPTDdkE4.png",
@@ -33,11 +33,11 @@ export const FEATURED = [
     tilt: -0.6,
   },
   {
-    slug: "model-design",
-    name: "Outdone",
-    short: "Outdone",
-    blurb: "Design Engineer · React",
-    image: "/outdone-preview.png",
+    slug: "jefit",
+    name: "Jefit Startup",
+    short: "Jefit",
+    blurb: "Growth Designer · Jefit",
+    image: "/work/jefit/onboarding-2.webp",
     width: 124,
     height: 150,
     cord: 62,
@@ -58,6 +58,7 @@ export const FEATURED = [
 
 /** Everything else, pinned to a narrow strip below the gallery. */
 export const MORE_WORK = [
+  { slug: "model-design", name: "Outdone" },
   { slug: "ai-chat-journeys", name: "Agentic search" },
   { slug: "conversational-agentic-ai", name: "Casey AI" },
   { slug: "b2c", name: "Home lending" },
@@ -94,7 +95,7 @@ export const SELECTED_WORK = FEATURED;
 export const INTRO = {
   name: "Sanjana",
   wordmark: "Sanjana Venkat",
-  tagline: "Design engineer",
+  tagline: "Product builder",
   portrait: "/profile.jpg",
   lead: "I turn ambiguity into reality. Let me show you.",
   role: "Designing AI interfaces, recommendation systems, and model behavior.",
@@ -193,6 +194,20 @@ export const STORY_MOMENTS = [
 /** The location line changes country at this moment, and state at the next. */
 export const STATES_MOMENT = "states";
 export const MOVED_MOMENT = "bay";
+
+/* ── My toolkit ─────────────────────────────────────────────────────────
+   The radio on the window sill opens this: how she designs now. Her words. */
+export const TOOLKIT = {
+  then: { label: "At JPMC and Paycom", items: ["Figma", "Presentations"] },
+  now: {
+    label: "Now, winning 1st place for Mindspace UI and working at a startup",
+    items: ["Claude Code", "Codex", "Figma MCP", "Magnific", "Higgsfield", "AI image + video generation"],
+  },
+  lines: [
+    "I feel more like a director now haha. I direct the scene, AI implements, and I iterate.",
+    "But I also take breaks and move pixels myself. There's still something magical about iterating on my own. I come up with ideas as I draw, not after I see an output from AI.",
+  ],
+};
 
 /* ── Snippets ──────────────────────────────────────────────────────────── */
 

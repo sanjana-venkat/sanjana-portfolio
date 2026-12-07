@@ -1,0 +1,82 @@
+/* ==========================================================================
+   The 3D / 2D toggle, and the questions drifting along the bottom.
+   ========================================================================== */
+
+/* ── 3D / 2D ────────────────────────────────────────────── */
+
+.vt {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 66;
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--jasmine);
+  box-shadow: 0 4px 16px -6px rgba(34, 27, 22, 0.3);
+}
+
+.vt button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-600);
+  font: 500 14px/1 var(--font-body);
+  cursor: pointer;
+  transition: background var(--m-in) var(--in), color var(--m-in) var(--in);
+}
+
+.vt button.is-on {
+  background: var(--ink-900);
+  color: var(--jasmine);
+}
+
+body.work-open .vt,
+body.work-open .ask-strip { display: none; }
+
+@media (min-width: 901px) {
+  .vt { right: 120px; top: 20px; }
+}
+
+/* ── The questions, drifting along the bottom ────────────────────────── */
+
+.ask-strip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 66;
+  display: flex;
+  gap: 10px;
+  padding: 6px 16px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  transition: opacity 200ms var(--in);
+}
+
+.ask-strip::-webkit-scrollbar { display: none; }
+.ask-strip.is-hidden { opacity: 0; pointer-events: none; }
+
+.ask-pill {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--jasmine);
+  box-shadow: 0 4px 14px -8px rgba(34, 27, 22, 0.35);
+  color: var(--lotus-800);
+  font: 500 15px/1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale var(--m-press) var(--in), box-shadow var(--m-in) var(--in);
+}
+
+.ask-pill:active { scale: 0.97; }
+
+@media (hover: hover) and (pointer: fine) {
+  .ask-pill:hover { box-shadow: inset 0 0 0 1.5px var(--lotus-600), 0 4px 14px -8px rgba(34, 27, 22, 0.35); }
+}

@@ -1,5 +1,5 @@
-const HEADING = "[font-family:'Plus_Jakarta_Sans',sans-serif]";
-const BODY = "[font-family:'Plus_Jakarta_Sans',sans-serif]";
+const HEADING = "[font-family:var(--font-display)]";
+const BODY = "[font-family:var(--font-body)]";
 
 export { MuesliStudy } from "./MuesliCaseStudy";
 
