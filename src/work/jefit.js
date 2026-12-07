@@ -21,6 +21,11 @@ export const JEFIT = {
       aspect: "402 / 970",
       label: "Jefit in ChatGPT: “How's my training going?”",
     },
+    headless: {
+      image: "/work/jefit/chat-balance.webp",
+      aspect: "402 / 1047",
+      label: "Jefit in ChatGPT: what to focus on next",
+    },
     recap: {
       image: "/work/jefit/card-year.webp",
       aspect: "360 / 640",
@@ -56,17 +61,26 @@ export const JEFIT = {
         { h: "Two kinds of lifters", p: "Since then we track it and bucket active lifters into two: beginners, and lifters with their own plans." },
         { h: "Product market fit", p: "Adaptive Plan is for beginners. The heavy customizers, the ones using Elite features, needed something else." },
         { img: "/work/jefit/research-priorities.webp", alt: "FigJam prioritization: quick fixes, strategic initiatives, fill-ins, deprioritize and action items", wide: true },
-        { h: "So we launched Connectors", p: "Connect ChatGPT or Claude to Jefit. It reads your workouts and builds your plan. Elite only, to win back the power users. Live at jefit.com/connect." },
+        { h: "Still coming", p: "Adaptive Plan improvements for beginners. Prioritized, on the way." },
+      ],
+    },
+
+    {
+      id: "connector",
+      eyebrow: "AI",
+      title: "Designing for headless interfaces",
+      film: "headless",
+      blocks: [
+        { p: "So we launched Connectors for the heavy customizers. Connect ChatGPT or Claude to Jefit, it reads your workouts and builds your plan. Elite only. Live at jefit.com/connect." },
+        { p: "We also promote it as the simple way to use Jefit. Asking ChatGPT is easier than tapping through the app, and that's where apps are heading." },
         { h: "Our UI inside ChatGPT", p: "ChatGPT was our best search visibility, but it drew its own UI for Jefit. So our MCP server returns data plus an HTML template, and ChatGPT shows our real Progress Index card." },
         {
           carousel: [
-            { img: "/work/jefit/chat-balance.webp", alt: "ChatGPT answer with the balance card and what to focus on next" },
             { img: "/work/jefit/chat-strength.webp", alt: "ChatGPT answer with muscles trained and strength progression cards" },
             { img: "/work/jefit/agents-page.webp", alt: "AI agents page with steps for ChatGPT and Claude" },
             { img: "/work/jefit/connector-email.webp", alt: "Connector launch email, first screen" },
           ],
         },
-        { h: "Still coming", p: "Adaptive Plan improvements for beginners. Prioritized, on the way." },
       ],
     },
 
@@ -89,11 +103,11 @@ export const JEFIT = {
         { h: "2. Then the pop-up", p: "Triggered after a threshold of soft nudge impressions. Personalized by exit reason and their own lift data. Still training: their numbers + 24% off. Stopped training: a lighter comeback week, no price first." },
         {
           carousel: [
-            { img: "/work/jefit/deadlift-paywall.webp", alt: "Paywall: with your strength, your deadlift could be soaring" },
-            { img: "/work/jefit/elite-ending.webp", alt: "Elite ending sheet: next week you lift your heaviest" },
-            { img: "/work/jefit/why-email.webp", alt: "Email: your Elite ended, what made you stop Elite?" },
             { img: "/work/jefit/welcome-back.webp", alt: "Welcome-back sheet: easy start or Adaptive Plan" },
-            { img: "/work/jefit/comeback-email.webp", alt: "Email: ready to start again?" },
+            { img: "/work/jefit/balance-sheet.webp", alt: "Paywall: you push 3x more than you pull, with a push/pull balance chart" },
+            { img: "/work/jefit/volume-sheet.webp", alt: "Paywall: you've lifted 1.2M lb since 2021, weekly volume chart" },
+            { img: "/work/jefit/muscle-sheet.webp", alt: "Paywall: look how far you've come, volume growth by muscle" },
+            { img: "/work/jefit/deadlift-paywall.webp", alt: "Paywall: with your strength, your deadlift could be soaring" },
           ],
         },
       ],
@@ -179,7 +193,7 @@ export const JEFIT = {
       title: "One email system",
       film: "email",
       blocks: [
-        { p: "47 emails, one template. Light + dark mode, offer above the fold." },
+        { p: "47 emails across lifecycles, 7 clear templates. Light + dark mode, offer above the fold." },
         { img: "/work/jefit/email-board.webp", alt: "Board of Jefit email templates: onboarding, feature launches, reports, win-back and more", wide: true },
         { h: "Figma → Claude → Mautic", p: "Claude builds each email from the Figma design, Mautic fills in each lifter's numbers. Engineering only writes the data fields." },
       ],

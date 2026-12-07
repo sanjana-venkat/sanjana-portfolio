@@ -105,7 +105,7 @@ export const INTRO = {
 export const LINKS = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/sanjana-venkat/", external: true },
   { label: "GitHub", href: "https://github.com/sanjana-venkat", external: true },
-  { label: "Résumé", href: "/SanjanaVenkat_Design-Engineer_Resume1.pdf", external: true },
+  { label: "Résumé", href: "/SanjanaVenkat_Designer_Resume.pdf", external: true },
   { label: "Email", href: "mailto:sanjanavnkt20@gmail.com", external: false },
 ];
 

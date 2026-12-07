@@ -589,3 +589,33 @@
 
 /* No hover bubble on her: tapping her opens the chat, and that's enough. */
 .tr-spot[data-spot="her"] .tr-tag { display: none; }
+
+/* ── Phone: the bubble you tap to open ───────────────────────────────── */
+.tr-peek {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(78vw, 300px);
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.96);
+  box-shadow: 0 8px 20px -8px rgba(34, 27, 22, 0.4);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19px;
+  text-align: left;
+  color: var(--ink-900);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: trPeek 260ms var(--in) both;
+}
+.tr-peek span { color: var(--lotus-600, #b85c72); font-weight: 600; }
+.tr-peek:active { scale: 0.97; }
+@keyframes trPeek { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tr-peek { animation: none; } }

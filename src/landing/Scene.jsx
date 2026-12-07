@@ -481,6 +481,78 @@ function TurnRoom({ onOpenProject, showAward, ask, settled, show, isPhone }) {
     };
   }, [set, isPhone, reduced]);
 
+  // Everything in the room you can open. On phone a first tap names it in a
+  // bubble, and the bubble (or a second tap) opens it.
+  const items = [
+    { id: "her", label: "Ask me anything", go: ask },
+    ...work.map((p, i) => ({
+      id: `work${i}`,
+      label: p.name,
+      go: (e) => onOpenProject(p.slug, e.currentTarget.getBoundingClientRect()),
+    })),
+    { id: "medal", label: "Hackathon 1st Place, Google DeepMind × UC Berkeley", go: showAward },
+    ...BOARD_PHOTOS.map((m, i) => ({ id: `photo${i}`, label: `${m.year}: ${m.title}`, go: show("photo", m.id) })),
+    { id: "letters", label: "Letters", go: show("letters", null) },
+    { id: "music", label: "My toolkit", go: show("toolkit") },
+  ];
+  const [peek, setPeek] = useState(null);
+  const held = useRef(0);
+  const byUser = useRef(false);
+  const peekItem = items.find((it) => it.id === peek) || null;
+
+  const tap = (it) =>
+    isPhone
+      ? (e) => {
+          held.current = Date.now() + 7000;
+          if (peek === it.id && byUser.current) {
+            setPeek(null);
+            it.go(e);
+          } else {
+            byUser.current = true;
+            setPeek(it.id);
+          }
+        }
+      : it.go;
+
+  const goPeek = () => {
+    const el = film.current?.querySelector(`[data-spot="${peekItem.id}"]`);
+    setPeek(null);
+    if (el) peekItem.go({ currentTarget: el });
+  };
+
+  // On phone the bubbles take turns on their own, so you can see what is in
+  // the room before you touch it. A tap or a turn pauses them for a while.
+  useEffect(() => {
+    if (!isPhone) return undefined;
+    const order = ["work0", "work1", "medal", "music", "photo4", "letters"];
+    let n = 0;
+    const tick = setInterval(() => {
+      if (document.hidden || Date.now() < held.current) return;
+      const st = stage.current?.getBoundingClientRect();
+      if (!st) return;
+      for (let k = 0; k < order.length; k++) {
+        const id = order[(n + k) % order.length];
+        if (id === "letters" && !stage.current.classList.contains("is-round")) continue;
+        const r = film.current?.querySelector(`[data-spot="${id}"]`)?.getBoundingClientRect();
+        const cx = r ? (r.left + r.right) / 2 : -1;
+        if (r && cx > st.left + 16 && cx < st.right - 16) {
+          n = (n + k + 1) % order.length;
+          byUser.current = false;
+          setPeek(id);
+          return;
+        }
+      }
+    }, 2600);
+    return () => clearInterval(tick);
+  }, [isPhone]);
+
+  // Turning the room, or tapping empty space, puts the bubble away.
+  const away = (e) => {
+    if (!isPhone || e.target.closest(".tr-spot, .tr-peek")) return;
+    held.current = Date.now() + 5000;
+    setPeek(null);
+  };
+
   return (
     <div className={`tr${settled ? "" : " is-arriving"}`}>
       <header className="tr-head">
@@ -510,25 +582,17 @@ function TurnRoom({ onOpenProject, showAward, ask, settled, show, isPhone }) {
         aria-roledescription="room"
         aria-label="The room. Drag sideways or use the arrow keys to turn it."
         tabIndex={0}
+        onPointerDown={away}
       >
         <div className="tr-film" ref={film}>
           <canvas ref={canvas} className="tr-canvas" aria-hidden="true" />
-          <RoomSpot id="her" label="Ask me anything" onClick={ask} />
-          {work.map((p, i) => (
-            <RoomSpot
-              key={p.slug}
-              id={`work${i}`}
-              label={p.name}
-              onClick={(e) => onOpenProject(p.slug, e.currentTarget.getBoundingClientRect())}
-            />
+          {items.map((it) => (
+            <RoomSpot key={it.id} id={it.id} label={it.label} onClick={tap(it)} />
           ))}
-          <RoomSpot id="medal" label="Hackathon 1st Place, Google DeepMind × UC Berkeley" onClick={showAward} />
-          {BOARD_PHOTOS.map((m, i) => (
-            <RoomSpot key={m.id} id={`photo${i}`} label={`${m.year}: ${m.title}`} onClick={show("photo", m.id)} />
-          ))}
-          <RoomSpot id="letters" label="Letters" onClick={show("letters", null)} />
-          <RoomSpot id="music" label="My toolkit" onClick={show("toolkit")} />
         </div>
+        {isPhone && peekItem && (
+          <Peek key={peekItem.id} film={film} stage={stage} item={peekItem} onGo={goPeek} />
+        )}
       </div>
 
       {isPhone && (
@@ -537,6 +601,38 @@ function TurnRoom({ onOpenProject, showAward, ask, settled, show, isPhone }) {
         </footer>
       )}
     </div>
+  );
+}
+
+/** Phone: the name of the thing, in a bubble above it that you tap to open.
+    It follows the thing as the room turns and stays inside the screen. */
+function Peek({ film, stage, item, onGo }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    let raf = 0;
+    const place = () => {
+      const el = film.current?.querySelector(`[data-spot="${item.id}"]`);
+      const b = ref.current;
+      const st = stage.current;
+      if (el && b && st) {
+        const r = el.getBoundingClientRect();
+        const s = st.getBoundingClientRect();
+        const w = b.offsetWidth;
+        const h = b.offsetHeight;
+        const x = Math.max(8, Math.min(s.width - w - 8, (r.left + r.right) / 2 - s.left - w / 2));
+        const y = r.top - s.top - h - 8;
+        b.style.transform = `translate(${x}px, ${y}px)`;
+      }
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [film, stage, item.id]);
+  return (
+    <button type="button" ref={ref} className="tr-peek" onClick={onGo}>
+      {item.label}
+      <span aria-hidden="true">→</span>
+    </button>
   );
 }
 
@@ -618,7 +714,7 @@ function AwardSheet({ award, onClose, leaving }) {
 
 function Utils({ className, style }) {
   const links = [
-    ["Resume", "/SanjanaVenkat_Design-Engineer_Resume1.pdf", <path key="r" d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" />],
+    ["Resume", "/SanjanaVenkat_Designer_Resume.pdf", <path key="r" d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" />],
     ["GitHub", "https://github.com/sanjana-venkat", <path key="g" d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />],
     ["LinkedIn", "https://www.linkedin.com/in/sanjana-venkat/", <path key="l" d="M4 4h16v16H4zM8 10v6M8 7.5v.5M12 16v-6M12 13c0-1.7 1-3 2.5-3S17 11 17 13v3" />],
     ["Email", "mailto:sanjanavnkt20@gmail.com", <path key="e" d="M3 6h18v12H3zM3 7l9 6 9-6" />],
