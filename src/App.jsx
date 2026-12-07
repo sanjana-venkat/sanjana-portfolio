@@ -107,7 +107,7 @@ That thinking helped the team move from "personalized content" to personalized r
 
 That's why I am so excited to unlock more possibilities with AI as we bring in real-time personalization with more data to build accurate recommendations.`,
 
-  "designing systems at scale": `When I first joined the team, a lot of the work was focused on reducing drop-offs. I had ideas from competitive analysis, but I kept hearing:
+  "designing systems at scale": `When I first joined JPMC, a lot of the work was focused on reducing drop-offs. I had ideas from competitive analysis, but I kept hearing:
 
 > we do not have that data to pre-fill information
 > we cannot make this fully self-service
