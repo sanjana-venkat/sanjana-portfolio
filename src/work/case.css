@@ -713,17 +713,16 @@ iframe.cs-video {
   color: var(--ink-600, #4b443f);
 }
 
-/* A butta, the small woven diamond scattered over a saree's body, in place
-   of a grey dot. */
+/* A pulli, one of the kolam's dots, in place of a grey dot. */
 .cs-qs li::before {
   content: "";
   position: absolute;
-  left: 2px;
-  top: 0.6em;
+  left: 3px;
+  top: calc(0.8em - 3px);
   width: 6px;
   height: 6px;
-  rotate: 45deg;
-  background: var(--zari);
+  border-radius: 50%;
+  background: var(--leaf-700, #2f4a3a);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from "./useMediaQuery";
  * paragraph each, the way a person would actually text it. Everything you
  * have asked stays in the thread above, so it reads back like a chat.
  */
-export default function Conversation({ chat, variant = "desk", onClose, first = null }) {
+export default function Conversation({ chat, variant = "desk", onClose, onLeave, first = null }) {
   const reduced = usePrefersReducedMotion();
   const { questions, onAsk, answerFor, linksFor } = chat;
 
@@ -91,7 +91,7 @@ export default function Conversation({ chat, variant = "desk", onClose, first = 
             <div className="cv-group is-me">
               <p className="cv-b">{m.q}</p>
             </div>
-            {m.shown && <Answer text={answerFor(m.q)} links={linksFor(m.q)} />}
+            {m.shown && <Answer text={answerFor(m.q)} links={linksFor(m.q)} onLeave={onLeave} />}
           </Fragment>
         ))}
 
@@ -124,7 +124,7 @@ export default function Conversation({ chat, variant = "desk", onClose, first = 
 }
 
 /** One answer, as a run of her bubbles: a paragraph or a list each. */
-function Answer({ text, links = [] }) {
+function Answer({ text, links = [], onLeave }) {
   const lines = (ls) =>
     ls.map((line, j) => (
       <Fragment key={j}>
@@ -171,7 +171,10 @@ function Answer({ text, links = [] }) {
           type="button"
           className="cv-b cv-link"
           style={{ "--k": blocks.length + i }}
-          onClick={link.onSelect}
+          onClick={() => {
+            link.onSelect();
+            onLeave?.();
+          }}
         >
           {link.label}
           <span aria-hidden="true"> →</span>

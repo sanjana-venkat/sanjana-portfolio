@@ -114,6 +114,13 @@ export default function Scene({ chat, onOpenProject }) {
     setNearHer(false);
   }, []);
 
+  // A link in the chat opens a project on top of the room: the chat steps
+  // away without touching history, so back from the project returns here.
+  const leaveChat = useCallback(() => {
+    setOpen(null);
+    setNearHer(false);
+  }, []);
+
   const go = useCallback((section) => {
     const hash = SECTION_HASHES[section];
     if (window.location.hash !== hash) {
@@ -195,7 +202,7 @@ export default function Scene({ chat, onOpenProject }) {
         <Focus focus={focus} onClose={() => setFocus(null)} onOpenProject={onOpenProject} />
       )}
 
-      <ChatPanel open={open === "chat"} chat={chat} first={firstQ} onClose={close} variant={isPhone ? "phone" : "desk"} />
+      <ChatPanel open={open === "chat"} chat={chat} first={firstQ} onClose={close} onLeave={leaveChat} variant={isPhone ? "phone" : "desk"} />
 
       {sheet === "award" && (
         <AwardSheet award={AWARD} onClose={close} leaving={sheetLeaving} />
@@ -1126,7 +1133,7 @@ function FlatRoom({ onOpenProject, showAward, ask, show, settled }) {
  * phone it takes the screen; on a desktop it is a panel over the room, which
  * dims behind it.
  */
-function ChatPanel({ open, chat, first, onClose, variant }) {
+function ChatPanel({ open, chat, first, onClose, onLeave, variant }) {
   useEffect(() => {
     if (!open) return undefined;
     const prev = document.body.style.overflow;
@@ -1140,7 +1147,7 @@ function ChatPanel({ open, chat, first, onClose, variant }) {
     <div className={`rc-chat is-${variant}${open ? " is-on" : ""}`} aria-hidden={!open}>
       <button type="button" className="rc-chat-scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div className="rc-chat-sheet" role="dialog" aria-label="Ask me anything">
-        {open && <Conversation chat={chat} first={first} variant={variant} onClose={onClose} />}
+        {open && <Conversation chat={chat} first={first} variant={variant} onClose={onClose} onLeave={onLeave} />}
       </div>
     </div>
   );
