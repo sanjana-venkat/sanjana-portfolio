@@ -37,7 +37,7 @@ body.work-open .vt,
 body.work-open .ask-strip { display: none; }
 
 @media (min-width: 901px) {
-  .vt { right: 120px; top: 20px; }
+  .vt { right: 28px; top: 20px; }
 }
 
 /* ── The questions, drifting along the bottom ────────────────────────── */
