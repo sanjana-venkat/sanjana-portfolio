@@ -490,8 +490,8 @@ function TurnRoom({ onOpenProject, showAward, ask, settled, show, isPhone }) {
       label: p.name,
       go: (e) => onOpenProject(p.slug, e.currentTarget.getBoundingClientRect()),
     })),
-    { id: "medal", label: "Hackathon 1st Place, Google DeepMind × UC Berkeley", go: showAward },
-    ...BOARD_PHOTOS.map((m, i) => ({ id: `photo${i}`, label: `${m.year}: ${m.title}`, go: show("photo", m.id) })),
+    { id: "medal", label: "Hackathon 1st Place, Google DeepMind", go: showAward },
+    ...BOARD_PHOTOS.map((m, i) => ({ id: `photo${i}`, label: "My journey", go: show("photo", m.id) })),
     { id: "letters", label: "Letters", go: show("letters", null) },
     { id: "music", label: "My toolkit", go: show("toolkit") },
   ];
